@@ -8206,6 +8206,17 @@
       headache: 'ไม่มี', muscle_pain: 'ไม่มี', rash: 'ไม่มี', liver_enlarged: 'ไม่มี', shock: 'ไม่มี'
     };
 
+    function getSymptomValue(sym, key1, key2, fallback = 'ไม่มี') {
+      if (!sym) return fallback;
+      const raw = sym[key1] !== undefined && sym[key1] !== null && sym[key1] !== ''
+        ? sym[key1]
+        : (key2 && sym[key2] !== undefined && sym[key2] !== null && sym[key2] !== '' ? sym[key2] : undefined);
+      if (raw === undefined) return fallback;
+      if (raw === true) return 'มี';
+      if (raw === false) return 'ไม่มี';
+      return String(raw);
+    }
+
     // -------------------------------------------------------------
     // TREATMENT VISITS MANAGEMENT (บันทึกการรักษาเกิน 1 ครั้ง ตามภาพ)
     // -------------------------------------------------------------
@@ -8457,22 +8468,22 @@
       const symContainer = document.getElementById('viewModalSymptomsBadges');
       symContainer.innerHTML = '';
       const symList = [
-        { k: 'fever', label: 'ไข้' },
-        { k: 'bleeding', label: 'มีเลือดออก' },
-        { k: 'headache', label: 'ปวดศีรษะ' },
-        { k: 'muscle_pain', label: 'ปวดกล้ามเนื้อ' },
-        { k: 'joint_pain', label: 'ปวดข้อ/กระดูก' },
-        { k: 'eye_pain', label: 'ปวดกระบอกตา' },
-        { k: 'rash', label: 'ผื่น' },
-        { k: 'liver_enlarged', label: 'ตับโต' },
-        { k: 'shock', label: 'ช็อก' }
+        { k: 'fever', alt: 'fever', label: 'ไข้' },
+        { k: 'bleeding', alt: 'bleeding', label: 'มีเลือดออก' },
+        { k: 'headache', alt: 'headache', label: 'ปวดศีรษะ' },
+        { k: 'muscle_pain', alt: 'musclePain', label: 'ปวดกล้ามเนื้อ' },
+        { k: 'joint_pain', alt: 'jointPain', label: 'ปวดข้อ/กระดูก' },
+        { k: 'eye_pain', alt: 'eyePain', label: 'ปวดกระบอกตา' },
+        { k: 'rash', alt: 'rash', label: 'ผื่น' },
+        { k: 'liver_enlarged', alt: 'hepatomegaly', label: 'ตับโต' },
+        { k: 'shock', alt: 'shock', label: 'ช็อก' }
       ];
 
       const pSym = p.symptoms || {};
       let foundAnySym = false;
       symList.forEach(s => {
-        const val = pSym[s.k];
-        if (val === 'มี' || val === true) {
+        const val = getSymptomValue(pSym, s.k, s.alt, 'ไม่มี');
+        if (val === 'มี') {
           foundAnySym = true;
           const span = document.createElement('span');
           span.className = s.k === 'bleeding' || s.k === 'shock'
@@ -8754,10 +8765,21 @@
           : [{ round: 1, date: p.treatmentDate || p.illnessDate, hospital: p.hospitalType || 'รพ.เทพา', patientType: p.patientType || 'IPD', diagnosis: p.diagnosis || 'DHF' }];
         renderTreatmentRows(treatList);
 
-        // Symptoms
+        // Symptoms (รองรับทั้ง snake_case และ camelCase)
         if (p.symptoms) {
+          const symAlias = {
+            eyePain: 'eye_pain',
+            jointPain: 'joint_pain',
+            musclePain: 'muscle_pain',
+            hepatomegaly: 'liver_enlarged'
+          };
           Object.keys(p.symptoms).forEach(symKey => {
-            setSymptom(symKey, p.symptoms[symKey]);
+            const targetKey = symAlias[symKey] || symKey;
+            const rawVal = p.symptoms[symKey];
+            const val = rawVal === true ? 'มี' : (rawVal === false ? 'ไม่มี' : rawVal);
+            if (targetKey in currentSymptomsState) {
+              setSymptom(targetKey, val);
+            }
           });
         }
         setTourniquet(p.tourniquet || '(-)Negative');
@@ -9381,18 +9403,18 @@
         }
       }
 
-      // อาการและอาการแสดง
+      // อาการและอาการแสดง (รองรับทั้ง snake_case จากฟอร์ม และ camelCase จาก Supabase)
       const sym = p.symptoms || {};
-      const feverVal = sym.fever === true ? 'มี' : (sym.fever === false ? 'ไม่มี' : (sym.fever || 'มี'));
-      const bleedVal = sym.bleeding === true ? 'มี' : (sym.bleeding === false ? 'ไม่มี' : (sym.bleeding || 'ไม่มี'));
-      const headacheVal = sym.headache === true ? 'มี' : (sym.headache === false ? 'ไม่มี' : (sym.headache || 'ไม่ทราบ'));
-      const eyeVal = sym.eyePain === true ? 'มี' : (sym.eyePain === false ? 'ไม่มี' : (sym.eyePain || 'ไม่ทราบ'));
+      const feverVal = getSymptomValue(sym, 'fever', 'fever', 'มี');
+      const bleedVal = getSymptomValue(sym, 'bleeding', 'bleeding', 'ไม่มี');
+      const headacheVal = getSymptomValue(sym, 'headache', 'headache', 'ไม่มี');
+      const eyeVal = getSymptomValue(sym, 'eye_pain', 'eyePain', 'ไม่มี');
       const tourniquetVal = p.tourniquet || 'ไม่ทำ';
-      const muscleVal = sym.musclePain === true ? 'มี' : (sym.musclePain === false ? 'ไม่มี' : (sym.musclePain || 'ไม่ทราบ'));
-      const jointVal = sym.jointPain === true ? 'มี' : (sym.jointPain === false ? 'ไม่มี' : (sym.jointPain || 'ไม่ทราบ'));
-      const rashVal = sym.rash === true ? 'มี' : (sym.rash === false ? 'ไม่มี' : (sym.rash || 'ไม่มี'));
-      const liverVal = sym.hepatomegaly === true ? 'มี' : (sym.hepatomegaly === false ? 'ไม่มี' : (sym.hepatomegaly || 'ไม่มี'));
-      const shockVal = sym.shock === true ? 'มี' : (sym.shock === false ? 'ไม่มี' : (sym.shock || 'ไม่มี'));
+      const muscleVal = getSymptomValue(sym, 'muscle_pain', 'musclePain', 'ไม่มี');
+      const jointVal = getSymptomValue(sym, 'joint_pain', 'jointPain', 'ไม่มี');
+      const rashVal = getSymptomValue(sym, 'rash', 'rash', 'ไม่มี');
+      const liverVal = getSymptomValue(sym, 'liver_enlarged', 'hepatomegaly', 'ไม่มี');
+      const shockVal = getSymptomValue(sym, 'shock', 'shock', 'ไม่มี');
       const otherVal = p.symptomsOther || '';
 
       const renderSymBadge = (val) => {
@@ -16907,16 +16929,16 @@ ${topHcText}${noteBlock}
         patient_type: p.patientType || 'IPD',
         diagnosis: p.diagnosis || 'DF',
         travel_history_14d: p.travelHistory || null,
-        symptom_fever: toThaiSymText(sym.fever, 'มี'),
-        symptom_eye_pain: toThaiSymText(sym.eyePain, 'ไม่มี'),
-        symptom_joint_pain: toThaiSymText(sym.jointPain, 'ไม่มี'),
-        symptom_bleeding: toThaiSymText(sym.bleeding, 'ไม่มี'),
+        symptom_fever: toThaiSymText(getSymptomValue(sym, 'fever', 'fever', 'มี'), 'มี'),
+        symptom_eye_pain: toThaiSymText(getSymptomValue(sym, 'eye_pain', 'eyePain', 'ไม่มี'), 'ไม่มี'),
+        symptom_joint_pain: toThaiSymText(getSymptomValue(sym, 'joint_pain', 'jointPain', 'ไม่มี'), 'ไม่มี'),
+        symptom_bleeding: toThaiSymText(getSymptomValue(sym, 'bleeding', 'bleeding', 'ไม่มี'), 'ไม่มี'),
         tourniquet_test: p.tourniquet || 'ไม่ทำ',
-        symptom_headache: toThaiSymText(sym.headache, 'ไม่มี'),
-        symptom_muscle_pain: toThaiSymText(sym.musclePain, 'ไม่มี'),
-        symptom_rash: toThaiSymText(sym.rash, 'ไม่มี'),
-        symptom_hepatomegaly: toThaiSymText(sym.hepatomegaly, 'ไม่มี'),
-        symptom_shock: toThaiSymText(sym.shock, 'ไม่มี'),
+        symptom_headache: toThaiSymText(getSymptomValue(sym, 'headache', 'headache', 'ไม่มี'), 'ไม่มี'),
+        symptom_muscle_pain: toThaiSymText(getSymptomValue(sym, 'muscle_pain', 'musclePain', 'ไม่มี'), 'ไม่มี'),
+        symptom_rash: toThaiSymText(getSymptomValue(sym, 'rash', 'rash', 'ไม่มี'), 'ไม่มี'),
+        symptom_hepatomegaly: toThaiSymText(getSymptomValue(sym, 'liver_enlarged', 'hepatomegaly', 'ไม่มี'), 'ไม่มี'),
+        symptom_shock: toThaiSymText(getSymptomValue(sym, 'shock', 'shock', 'ไม่มี'), 'ไม่มี'),
         symptom_other: p.symptomsOther || null,
         treatment_outcome: p.treatmentOutcome || 'ยังรักษาอยู่',
         lab_1_date: lab1.date || null,
@@ -17008,12 +17030,16 @@ ${topHcText}${noteBlock}
         travelHistory: row.travel_history_14d || '',
         symptoms: {
           fever: row.symptom_fever || 'มี',
+          eye_pain: row.symptom_eye_pain || 'ไม่มี',
           eyePain: row.symptom_eye_pain || 'ไม่มี',
+          joint_pain: row.symptom_joint_pain || 'ไม่มี',
           jointPain: row.symptom_joint_pain || 'ไม่มี',
           bleeding: row.symptom_bleeding || 'ไม่มี',
           headache: row.symptom_headache || 'ไม่มี',
+          muscle_pain: row.symptom_muscle_pain || 'ไม่มี',
           musclePain: row.symptom_muscle_pain || 'ไม่มี',
           rash: row.symptom_rash || 'ไม่มี',
+          liver_enlarged: row.symptom_hepatomegaly || 'ไม่มี',
           hepatomegaly: row.symptom_hepatomegaly || 'ไม่มี',
           shock: row.symptom_shock || 'ไม่มี'
         },
