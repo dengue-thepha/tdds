@@ -4752,14 +4752,15 @@
         saveAudit();
       }
 
-      // Session (ตรวจสอบอายุ Idle เกิน 30 นาทีหรือไม่)
-      const storedSession = localStorage.getItem(STORAGE_SESSION_KEY);
+      // Session: ใช้ sessionStorage เพื่อความปลอดภัย (ปิดแอป PWA หรือปิดแท็บแล้วเปิดใหม่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง)
+      try { localStorage.removeItem(STORAGE_SESSION_KEY); } catch (e) {}
+      const storedSession = sessionStorage.getItem(STORAGE_SESSION_KEY);
       if (storedSession) {
         try {
           const lastAct = parseInt(localStorage.getItem('tdds_last_activity_at') || '0', 10);
           if (lastAct > 0 && (Date.now() - lastAct) >= 30 * 60 * 1000) {
             currentUser = null;
-            localStorage.removeItem(STORAGE_SESSION_KEY);
+            sessionStorage.removeItem(STORAGE_SESSION_KEY);
             localStorage.removeItem('tdds_last_activity_at');
           } else {
             currentUser = JSON.parse(storedSession);
@@ -4834,6 +4835,7 @@
       if (auditData.length > 200) auditData.pop();
       saveAudit();
       renderAuditTable();
+      if (typeof ensureUserPinConfigured === 'function') ensureUserPinConfigured();
     }
 
     // -------------------------------------------------------------
@@ -5010,6 +5012,7 @@
       if (typeof renderPersonScopeBanner === 'function') renderPersonScopeBanner();
       if (typeof populatePersonFilters === 'function') populatePersonFilters();
       renderAuditTable();
+      if (typeof ensureUserPinConfigured === 'function') ensureUserPinConfigured();
     }
 
     // -------------------------------------------------------------
@@ -5077,77 +5080,96 @@
       return `fb_${Math.abs(h)}`;
     }
 
-    async function openSetupPin6Modal() {
+    let _isPinSetupModalOpen = false;
+    async function openSetupPin6Modal(isRequired = false) {
       if (!currentUser) {
         openLoginModal();
         return;
       }
-      const { value: formVals } = await Swal.fire({
-        title: '🔢 ตั้งค่า / เปลี่ยน PIN 6 หลัก',
-        html: `
-          <div class="text-left text-xs space-y-3">
-            <div class="p-2.5 bg-teal-50 border border-teal-200 rounded-xl text-teal-900">
-              ใช้สำหรับเข้าสู่ระบบอย่างรวดเร็วด้วยตัวเลข 6 หลัก (ไม่ต้องเสียค่า SMS OTP)
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">กำหนด PIN 6 หลักใหม่ *</label>
-              <input id="swalPin1" type="password" inputmode="numeric" maxlength="6" placeholder="ตัวเลข 6 หลัก เช่น 123456" class="w-full px-3 py-2 text-center tracking-[0.5em] text-base font-bold border border-slate-300 rounded-xl outline-none focus:border-teal-500">
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">ยืนยัน PIN 6 หลักอีกครั้ง *</label>
-              <input id="swalPin2" type="password" inputmode="numeric" maxlength="6" placeholder="กรอกซ้ำ 6 หลัก" class="w-full px-3 py-2 text-center tracking-[0.5em] text-base font-bold border border-slate-300 rounded-xl outline-none focus:border-teal-500">
-            </div>
-          </div>
-        `,
-        showCancelButton: true,
-        confirmButtonText: 'บันทึก PIN 6 หลัก',
-        cancelButtonText: 'ยกเลิก',
-        confirmButtonColor: '#0d9488',
-        preConfirm: () => {
-          const p1 = (document.getElementById('swalPin1')?.value || '').trim();
-          const p2 = (document.getElementById('swalPin2')?.value || '').trim();
-          if (!/^\d{6}$/.test(p1)) {
-            Swal.showValidationMessage('กรุณากรอกตัวเลขให้ครบ 6 หลักเท่านั้น (0-9)');
-            return false;
-          }
-          if (p1 !== p2) {
-            Swal.showValidationMessage('PIN ทั้ง 2 ช่องไม่ตรงกัน');
-            return false;
-          }
-          return p1;
-        }
-      });
-      if (!formVals) return;
-
-      const pinHash = await hashPin6(formVals, currentUser.username || currentUser.phone);
-      currentUser.pinHash = pinHash;
-      const uIdx = usersData.findIndex(u => u.username === currentUser.username || (u.phone && u.phone === currentUser.phone));
-      if (uIdx >= 0) usersData[uIdx].pinHash = pinHash;
-      saveUsers();
-      localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
-      localStorage.setItem('tdds_last_login_username', currentUser.username || currentUser.phone || '');
-
-      // พยายามซิงค์ pin_hash ขึ้น staff_accounts บน Supabase (ถ้าเพิ่มคอลัมน์แล้วจะใช้ได้ทุกเครื่อง)
-      let sbSynced = false;
+      if (_isPinSetupModalOpen) return;
+      _isPinSetupModalOpen = true;
       try {
-        const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
-        if (cfg && cfg.url && cfg.key && currentUser.supabaseId) {
-          const res = await fetch(`${cfg.url}/rest/v1/staff_accounts?id=eq.${encodeURIComponent(currentUser.supabaseId)}`, {
-            method: 'PATCH',
-            headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ pin_hash: pinHash })
-          });
-          sbSynced = res.ok;
-        }
-      } catch (e) {}
+        const { value: formVals } = await Swal.fire({
+          title: isRequired ? '🔐 กรุณาตั้งค่า PIN 6 หลักก่อนเข้าใช้งาน' : '🔢 ตั้งค่า / เปลี่ยน PIN 6 หลัก',
+          html: `
+            <div class="text-left text-xs space-y-3">
+              <div class="p-2.5 ${isRequired ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-teal-50 border-teal-200 text-teal-900'} border rounded-xl">
+                ${isRequired
+                  ? `บัญชี <b>${currentUser.fullName}</b> ยังไม่ได้ตั้งค่า PIN 6 หลัก<br>กรุณากำหนด PIN 6 หลักเพื่อความปลอดภัยและใช้เข้าสู่ระบบครั้งถัดไป`
+                  : 'ใช้สำหรับเข้าสู่ระบบอย่างรวดเร็วด้วยตัวเลข 6 หลัก (ไม่ต้องเสียค่า SMS OTP)'}
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">กำหนด PIN 6 หลักใหม่ *</label>
+                <input id="swalPin1" type="password" inputmode="numeric" maxlength="6" placeholder="ตัวเลข 6 หลัก เช่น 123456" class="w-full px-3 py-2 text-center tracking-[0.5em] text-base font-bold border border-slate-300 rounded-xl outline-none focus:border-teal-500">
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">ยืนยัน PIN 6 หลักอีกครั้ง *</label>
+                <input id="swalPin2" type="password" inputmode="numeric" maxlength="6" placeholder="กรอกซ้ำ 6 หลัก" class="w-full px-3 py-2 text-center tracking-[0.5em] text-base font-bold border border-slate-300 rounded-xl outline-none focus:border-teal-500">
+              </div>
+            </div>
+          `,
+          showCancelButton: !isRequired,
+          allowOutsideClick: !isRequired,
+          allowEscapeKey: !isRequired,
+          confirmButtonText: 'บันทึก PIN 6 หลัก',
+          cancelButtonText: 'ยกเลิก',
+          confirmButtonColor: '#0d9488',
+          preConfirm: () => {
+            const p1 = (document.getElementById('swalPin1')?.value || '').trim();
+            const p2 = (document.getElementById('swalPin2')?.value || '').trim();
+            if (!/^\d{6}$/.test(p1)) {
+              Swal.showValidationMessage('กรุณากรอกตัวเลขให้ครบ 6 หลักเท่านั้น (0-9)');
+              return false;
+            }
+            if (p1 !== p2) {
+              Swal.showValidationMessage('PIN ทั้ง 2 ช่องไม่ตรงกัน');
+              return false;
+            }
+            return p1;
+          }
+        });
+        if (!formVals) return;
 
-      addAuditLog('UPDATE_PIN6', `ตั้งค่า/เปลี่ยน PIN 6 หลัก: ${currentUser.fullName}`);
-      Swal.fire({
-        icon: 'success',
-        title: 'ตั้งค่า PIN 6 หลักสำเร็จ!',
-        text: sbSynced ? 'บันทึกและซิงค์ขึ้นฐานข้อมูลกลางเรียบร้อย ใช้เข้าสู่ระบบได้ทันที' : 'บันทึกในอุปกรณ์นี้เรียบร้อย สามารถใช้ PIN 6 หลักเข้าสู่ระบบครั้งถัดไปได้ทันที',
-        confirmButtonColor: '#0d9488'
-      });
+        const pinHash = await hashPin6(formVals, currentUser.username || currentUser.phone);
+        currentUser.pinHash = pinHash;
+        const uIdx = usersData.findIndex(u => u.username === currentUser.username || (u.phone && u.phone === currentUser.phone));
+        if (uIdx >= 0) usersData[uIdx].pinHash = pinHash;
+        saveUsers();
+        sessionStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
+        localStorage.setItem('tdds_last_login_username', currentUser.username || currentUser.phone || '');
+
+        // พยายามซิงค์ pin_hash ขึ้น staff_accounts บน Supabase (ถ้าเพิ่มคอลัมน์แล้วจะใช้ได้ทุกเครื่อง)
+        let sbSynced = false;
+        try {
+          const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+          if (cfg && cfg.url && cfg.key && currentUser.supabaseId) {
+            const res = await fetch(`${cfg.url}/rest/v1/staff_accounts?id=eq.${encodeURIComponent(currentUser.supabaseId)}`, {
+              method: 'PATCH',
+              headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ pin_hash: pinHash })
+            });
+            sbSynced = res.ok;
+          }
+        } catch (e) {}
+
+        addAuditLog('UPDATE_PIN6', `ตั้งค่า/เปลี่ยน PIN 6 หลัก: ${currentUser.fullName}`);
+        await Swal.fire({
+          icon: 'success',
+          title: 'ตั้งค่า PIN 6 หลักสำเร็จ!',
+          text: sbSynced ? 'บันทึกและซิงค์ขึ้นฐานข้อมูลกลางเรียบร้อย ใช้เข้าสู่ระบบได้ทันที' : 'บันทึกในอุปกรณ์นี้เรียบร้อย สามารถใช้ PIN 6 หลักเข้าสู่ระบบครั้งถัดไปได้ทันที',
+          confirmButtonColor: '#0d9488'
+        });
+      } finally {
+        _isPinSetupModalOpen = false;
+      }
+    }
+
+    function ensureUserPinConfigured() {
+      if (currentUser && !currentUser.pinHash && !_isPinSetupModalOpen) {
+        setTimeout(() => {
+          if (currentUser && !currentUser.pinHash) openSetupPin6Modal(true);
+        }, 400);
+      }
     }
     function closeLoginModal() {
       document.getElementById('loginModal').classList.add('hidden');
@@ -5474,23 +5496,27 @@
         }
 
         currentUser = found;
-        localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
+        sessionStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
         localStorage.setItem('tdds_last_login_username', found.username || found.phone || u);
         recordUserActivity(true);
         closeLoginModal();
 
         addAuditLog('LOGIN', `เข้าสู่ระบบสำเร็จ (${authMethod === 'pin' ? 'PIN 6 หลัก' : 'รหัสผ่าน'}) ในฐานะ ${found.fullName} (${found.unit})`);
 
-        Swal.fire({
-          icon: 'success',
-          title: 'เข้าสู่ระบบสำเร็จ!',
-          text: `ยินดีต้อนรับ ${found.fullName} (${found.unit})`,
-          timer: 1800,
-          showConfirmButton: false
-        });
-
         updateAuthUI();
         navigateTo('dashboard');
+
+        if (!found.pinHash) {
+          await openSetupPin6Modal(true);
+        } else {
+          Swal.fire({
+            icon: 'success',
+            title: 'เข้าสู่ระบบสำเร็จ!',
+            text: `ยินดีต้อนรับ ${found.fullName} (${found.unit})`,
+            timer: 1800,
+            showConfirmButton: false
+          });
+        }
       } else {
         Swal.fire({
           icon: 'error',
@@ -5519,6 +5545,7 @@
               addAuditLog('LOGOUT', `ออกจากระบบ: ${currentUser.fullName}`);
             }
             currentUser = null;
+            sessionStorage.removeItem(STORAGE_SESSION_KEY);
             localStorage.removeItem(STORAGE_SESSION_KEY);
             localStorage.removeItem(STORAGE_LAST_ACTIVITY_KEY);
             hideIdleWarningBanner();
@@ -5582,6 +5609,7 @@
       const prevName = currentUser.fullName || 'เจ้าหน้าที่';
       addAuditLog('AUTO_LOGOUT', `ออกจากระบบอัตโนมัติ (ไม่มีการใช้งานเกิน 30 นาที): ${prevName}`);
       currentUser = null;
+      sessionStorage.removeItem(STORAGE_SESSION_KEY);
       localStorage.removeItem(STORAGE_SESSION_KEY);
       localStorage.removeItem(STORAGE_LAST_ACTIVITY_KEY);
       hideIdleWarningBanner();
@@ -11358,18 +11386,10 @@ https://dengue-thepha.github.io/tdds/`;
       }
     }
 
-    // เริ่มต้นระบบตรวจสอบเคสรอยืนยัน 3 ชั่วโมง, ควบคุมโรคเบื้องต้น (3 ชม.ที่ 2) และพ่นสารเคมี 1 วันหลังได้รับแจ้ง
+    // ปิดการยิงแจ้งเตือน 3 ชม. / 1 วัน อัตโนมัติจากหน้าเว็บตอนเปิด/ล็อกอิน เพื่อป้องกันการส่ง Telegram ซ้ำซ้อนจากหลายเครื่อง
+    // (ให้แจ้งเตือนเฉพาะเมื่อถึงเวลาใน Supabase Cloud Cron หรือเมื่อกดบันทึก/ส่งรายงานจริงเท่านั้น)
     function initUnconfirmedCases3HoursScheduler() {
-      setTimeout(() => {
-        checkUnconfirmedPatients3Hours();
-        if (typeof checkUncontrolledCases3Hours === 'function') checkUncontrolledCases3Hours();
-        if (typeof checkUnsprayedCases1Day === 'function') checkUnsprayedCases1Day();
-      }, 3000);
-      setInterval(() => {
-        checkUnconfirmedPatients3Hours();
-        if (typeof checkUncontrolledCases3Hours === 'function') checkUncontrolledCases3Hours();
-        if (typeof checkUnsprayedCases1Day === 'function') checkUnsprayedCases1Day();
-      }, 60000);
+      console.log('[TDDS] Client-side auto-alert scheduler disabled (managed by Supabase Cloud Cron to prevent duplicate Telegram messages)');
     }
 
     // =============================================================
