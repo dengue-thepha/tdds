@@ -3912,6 +3912,16 @@
     const SPRAY_PDF_DRIVE_URL = 'https://drive.google.com/drive/folders/1RrT1TxflPRU73e9uoou5q2kwdvTiiSP4?usp=sharing';
     const DISEASE_CONTROL_PHOTOS_DRIVE_FOLDER_ID = '1U1SygesDl-of6OlixNDVrhoT-4Xn2GRm';
     const DISEASE_CONTROL_PHOTOS_DRIVE_URL = 'https://drive.google.com/drive/folders/1U1SygesDl-of6OlixNDVrhoT-4Xn2GRm?usp=sharing';
+    // หากต้องการให้ทุกเครื่องอัปโหลดเข้า Google Drive ได้ทันทีโดยไม่ต้องตั้งค่าในแต่ละเครื่อง ให้นำ Web App URL (/exec) มาวางที่นี่
+    const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzs1AIbhK2qQ1vjJTfMIz13Cud1YoU9zmm_JWHDmDW2sxRE_jiLoaNI8tszO17Yv2Hu8w/exec';
+
+    function getGasWebAppUrl() {
+      const saved = (localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+      if (saved && saved.includes('script.google.com') && saved.includes('/exec')) {
+        return saved;
+      }
+      return (DEFAULT_GAS_WEBAPP_URL || saved || '').trim();
+    }
     const STORAGE_SPRAY_CONTROL_KEY = 'tdds_spray_control_reports_v1';
     const STORAGE_EVENT_REPORTS_KEY = 'tdds_event_reports_v1';
     let diseaseControlReportsMap = {};
@@ -9547,6 +9557,9 @@
           applyDashboardFilters();
           renderPatientTable();
           renderMapMarkers();
+
+          // โยนไฟล์ .PDF เข้า Google Drive ทันทีทุกครั้งที่กดบันทึกแก้ไขเคส
+          uploadPatientInvestigationPdfToDrive(mergedPatient, true);
         } else {
           patientObj.patientCode = patientObj.patientCode || generateNextPatientCode(patientObj.year);
           patientObj.hcode = patientObj.hcode || getHCodeByName(patientObj.healthCenter);
@@ -10283,7 +10296,7 @@
           });
         } catch (e) {}
       }
-      const gasUrl = (localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+      const gasUrl = getGasWebAppUrl();
       if (!gasUrl) {
         return { ok: false, skipped: true, reason: 'missing_gas_url', pdfBlob: blob };
       }
@@ -10299,8 +10312,10 @@
               mimeType: 'application/pdf',
               base64: pdfB64
             })
-          }, 22000);
-          const data = await res.json();
+          }, 45000);
+          const rawTxt = await res.text();
+          let data = null;
+          try { data = JSON.parse(rawTxt); } catch (e) {}
           if (data && data.status === 'success') {
             return {
               ok: true,
@@ -10324,8 +10339,10 @@
               html,
               returnBase64: true
             })
-          }, 25000);
-          const data = await res.json();
+          }, 45000);
+          const rawTxt2 = await res.text();
+          let data = null;
+          try { data = JSON.parse(rawTxt2); } catch (e) {}
           if (data && data.status === 'success') {
             const generatedBlob = data.pdfBase64 ? base64ToBlob(data.pdfBase64, 'application/pdf') : null;
             return {
@@ -10445,7 +10462,8 @@
             } else if (driveRes && driveRes.skipped && driveRes.reason === 'missing_gas_url') {
               setBackgroundFileStatusPill('warn', `บันทึกไฟล์ในเครื่องแล้ว ⚠️ ยังไม่ตั้งค่า Drive Web App URL (${label})`);
             } else {
-              setBackgroundFileStatusPill('warn', `บันทึกไฟล์ในเครื่องแล้ว แต่ Drive ขัดข้อง (${label})`);
+              const errHint = driveRes && driveRes.error ? `: ${String(driveRes.error).slice(0, 60)}` : '';
+              setBackgroundFileStatusPill('warn', `บันทึกไฟล์ในเครื่องแล้ว แต่ Drive ขัดข้อง (${label})${errHint}`);
             }
           } else {
             setBackgroundFileStatusPill('done', `สร้างไฟล์ .PDF เรียบร้อย (${label})`);
@@ -10645,8 +10663,13 @@ https://dengue-thepha.github.io/tdds/`;
         confirmButtonColor: '#0d9488'
       });
 
+      uploadPatientInvestigationPdfToDrive(patientObj, false);
+    }
+
+    function uploadPatientInvestigationPdfToDrive(patientObj, skipTelegram = true) {
       runBackgroundPdfAndDrivePipeline({
-        label: patientObj.patientCode || patientObj.fullName || 'เคสใหม่',
+        label: patientObj.patientCode || patientObj.fullName || 'เคสผู้ป่วย',
+        skipTelegram: skipTelegram,
         generatePdfFn: () => generatePatientReportPDF(patientObj, false),
         telegramDocCaption: `📎 แนบไฟล์รายงาน .PDF (${patientObj.fullName || '-'} • ${patientObj.healthCenter || '-'})`,
         driveUploadFn: (blob, pdfRes) => savePdfToDedicatedDriveFolder({
@@ -11460,7 +11483,7 @@ https://dengue-thepha.github.io/tdds/`;
 
       const driveNoteEl = document.getElementById('dcDriveStatusNote');
       if (driveNoteEl) {
-        const gasUrl = (localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+        const gasUrl = getGasWebAppUrl();
         if (existing?.driveFolderUrl) {
           driveNoteEl.innerHTML = `✅ อัปโหลดภาพเข้า Google Drive แล้ว: <a href="${existing.driveFolderUrl}" target="_blank" class="text-teal-700 underline font-semibold">เปิดโฟลเดอร์เคสนี้ ↗️</a>`;
         } else if (gasUrl) {
@@ -11860,7 +11883,7 @@ https://dengue-thepha.github.io/tdds/`;
     }
 
     async function uploadDiseaseControlPhotosToDrive(p, report, pdfBlob = null, pdfHtml = null, pdfFilename = null) {
-      const gasUrl = (localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+      const gasUrl = getGasWebAppUrl();
       if (!gasUrl) {
         return { ok: false, skipped: true, reason: 'missing_gas_url' };
       }
@@ -12027,7 +12050,7 @@ https://dengue-thepha.github.io/tdds/`;
       renderPatientTable();
       renderDiseaseControlView();
 
-      const hasGasUrl = !!(localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+      const hasGasUrl = !!getGasWebAppUrl();
       Swal.fire({
         icon: 'success',
         title: isEdit ? 'บันทึกการแก้ไขรายงานสำเร็จ!' : 'บันทึกรายงานและแจ้งเตือนสำเร็จ!',
@@ -12373,7 +12396,7 @@ https://dengue-thepha.github.io/tdds/`;
 
       const driveNote = document.getElementById('scDriveStatusNote');
       if (driveNote) {
-        const hasGas = !!(localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+        const hasGas = !!getGasWebAppUrl();
         driveNote.innerHTML = existing?.driveFolderUrl
           ? `<span class="text-emerald-700 font-semibold">✅ อัปโหลดแล้วไปยังโฟลเดอร์ย่อย: <a href="${existing.driveFolderUrl}" target="_blank" class="underline">เปิดโฟลเดอร์ Google Drive ↗️</a></span>`
           : (hasGas
@@ -12654,7 +12677,7 @@ https://dengue-thepha.github.io/tdds/`;
     }
 
     async function uploadSprayControlPhotosToDrive(p, report, pdfBlob = null, pdfHtml = null, pdfFilename = null) {
-      const gasUrl = (localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+      const gasUrl = getGasWebAppUrl();
       if (!gasUrl) {
         return { ok: false, skipped: true, reason: 'missing_gas_url' };
       }
@@ -12796,7 +12819,7 @@ https://dengue-thepha.github.io/tdds/`;
       renderPatientTable();
       renderDiseaseControlView();
 
-      const hasGasUrl = !!(localStorage.getItem('tdds_gas_webapp_url') || '').trim();
+      const hasGasUrl = !!getGasWebAppUrl();
       Swal.fire({
         icon: 'success',
         title: isEdit ? 'บันทึกการแก้ไขรายงานพ่นสารเคมีสำเร็จ!' : 'บันทึกรายงานและแจ้งเตือนสำเร็จ!',
@@ -13969,7 +13992,7 @@ https://dengue-thepha.github.io/tdds/`;
       const pill = document.getElementById('gasStatusPill');
       if (!pill) return;
       const input = document.getElementById('setting_gas_url');
-      const url = (input ? input.value : (localStorage.getItem('tdds_gas_webapp_url') || '')).trim();
+      const url = (input ? input.value : getGasWebAppUrl()).trim();
       if (url && (url.startsWith('https://script.google.com') || url.includes('/exec'))) {
         pill.className = 'text-[10px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full border border-emerald-200';
         pill.innerText = '🟢 ระบุ Web App URL แล้ว';
@@ -13984,7 +14007,7 @@ https://dengue-thepha.github.io/tdds/`;
       if (!modal) return;
       const input = document.getElementById('setting_gas_url');
       if (input) {
-        input.value = localStorage.getItem('tdds_gas_webapp_url') || '';
+        input.value = getGasWebAppUrl();
       }
       updateGasStatusUI();
       modal.classList.remove('hidden');
@@ -14069,7 +14092,7 @@ https://dengue-thepha.github.io/tdds/`;
 
     async function testGasConnection() {
       const input = document.getElementById('setting_gas_url');
-      const url = (input ? input.value : (localStorage.getItem('tdds_gas_webapp_url') || '')).trim();
+      const url = (input ? input.value : getGasWebAppUrl()).trim();
       if (!url) {
         Swal.fire({
           icon: 'warning',
