@@ -17540,7 +17540,7 @@ ${topHcText}${noteBlock}
                   if (n > maxNum) maxNum = n;
                 }
               });
-              const y = String(p.year || '2569').trim();
+              const y = String(p.year || getCurrentThaiYear()).trim();
               p.patientCode = `P${y}-${String(maxNum + 1).padStart(3, '0')}`;
               usedCodes.add(p.patientCode);
             }
