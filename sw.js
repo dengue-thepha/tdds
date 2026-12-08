@@ -10,7 +10,7 @@
  *  - Tile maps (OSM)     → Cache-first with 7-day expiry
  */
 
-const CACHE_VERSION = 'v2.2';
+const CACHE_VERSION = 'v2.3';
 const STATIC_CACHE  = `tdds-static-${CACHE_VERSION}`;
 const CDN_CACHE     = `tdds-cdn-${CACHE_VERSION}`;
 const FONT_CACHE    = `tdds-fonts-${CACHE_VERSION}`;
