@@ -14503,7 +14503,7 @@ https://dengue-thepha.github.io/tdds/`;
       const pill = document.getElementById('gasStatusPill');
       if (!pill) return;
       const input = document.getElementById('setting_gas_url');
-      const url = (input ? input.value : getGasWebAppUrl()).trim();
+      const url = ((input && input.value.trim()) ? input.value : getGasWebAppUrl()).trim();
       if (url && (url.startsWith('https://script.google.com') || url.includes('/exec'))) {
         pill.className = 'text-[10px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full border border-emerald-200';
         pill.innerText = '🟢 ระบุ Web App URL แล้ว';
@@ -14603,7 +14603,7 @@ https://dengue-thepha.github.io/tdds/`;
 
     async function testGasConnection() {
       const input = document.getElementById('setting_gas_url');
-      const url = (input ? input.value : getGasWebAppUrl()).trim();
+      const url = ((input && input.value.trim()) ? input.value : getGasWebAppUrl()).trim();
       if (!url) {
         Swal.fire({
           icon: 'warning',
