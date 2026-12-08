@@ -292,10 +292,16 @@
               <p id="sbUserUnit" class="text-[10px] text-slate-500 truncate">สสอ.เทพา</p>
             </div>
           </div>
-          <button type="button" onclick="openSetupPin6Modal()" class="mt-2.5 w-full py-1.5 px-2.5 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
-            <span>🔢</span>
-            <span>ตั้งค่า / เปลี่ยน PIN 6 หลัก</span>
-          </button>
+          <div class="grid grid-cols-2 gap-1.5 mt-2.5">
+            <button type="button" onclick="openSetupPin6Modal()" class="py-1.5 px-2 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold transition flex items-center justify-center gap-1 shadow-2xs" title="ตั้งค่า/เปลี่ยน PIN 6 หลัก">
+              <span>🔢</span>
+              <span>PIN 6 หลัก</span>
+            </button>
+            <button type="button" onclick="openSetupEmailModal()" class="py-1.5 px-2 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold transition flex items-center justify-center gap-1 shadow-2xs" title="ตั้งค่า/เปลี่ยนอีเมลรับแจ้งเตือน">
+              <span>✉️</span>
+              <span>อีเมลแจ้งเตือน</span>
+            </button>
+          </div>
         </div>
 
         <!-- Navigation Menu -->
@@ -5169,6 +5175,114 @@
         setTimeout(() => {
           if (currentUser && !currentUser.pinHash) openSetupPin6Modal(true);
         }, 400);
+      } else if (currentUser && !currentUser.email && !_isEmailSetupModalOpen && !_isPinSetupModalOpen) {
+        setTimeout(() => {
+          if (currentUser && currentUser.pinHash && !currentUser.email) openSetupEmailModal(true);
+        }, 450);
+      }
+    }
+
+    let _isEmailSetupModalOpen = false;
+    async function openSetupEmailModal(isRequired = false) {
+      if (!currentUser) {
+        openLoginModal();
+        return;
+      }
+      if (_isEmailSetupModalOpen) return;
+      _isEmailSetupModalOpen = true;
+      try {
+        const { value: emailInput } = await Swal.fire({
+          title: isRequired ? '✉️ กรุณาระบุอีเมลรับแจ้งเตือนความปลอดภัย' : '✉️ ตั้งค่า / เปลี่ยนอีเมลแจ้งเตือน',
+          html: `
+            <div class="text-left text-xs space-y-3">
+              <div class="p-2.5 ${isRequired ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-sky-50 border-sky-200 text-sky-900'} border rounded-xl">
+                ${isRequired
+                  ? `บัญชี <b>${currentUser.fullName}</b> ยังไม่ได้ระบุอีเมล<br>ระบบจะส่งอีเมลแจ้งเตือนทุกครั้งที่มีการเข้าสู่ระบบ เพื่อให้ท่านตรวจสอบความปลอดภัย`
+                  : 'ระบบจะส่งอีเมลแจ้งเตือนไปยังที่อยู่นี้ทุกครั้งที่มีการเข้าสู่ระบบ'}
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">อีเมล (E-mail) *</label>
+                <input id="swalUserEmail" type="email" value="${currentUser.email || ''}" placeholder="เช่น name@gmail.com" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl outline-none focus:border-teal-500">
+              </div>
+            </div>
+          `,
+          showCancelButton: !isRequired,
+          allowOutsideClick: !isRequired,
+          allowEscapeKey: !isRequired,
+          confirmButtonText: 'บันทึกอีเมล',
+          cancelButtonText: 'ยกเลิก',
+          confirmButtonColor: '#0284c7',
+          preConfirm: () => {
+            const em = (document.getElementById('swalUserEmail')?.value || '').trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+              Swal.showValidationMessage('กรุณากรอกรูปแบบอีเมลให้ถูกต้อง (เช่น name@gmail.com)');
+              return false;
+            }
+            return em;
+          }
+        });
+        if (!emailInput) return;
+
+        currentUser.email = emailInput;
+        const uIdx = usersData.findIndex(u => u.username === currentUser.username || (u.phone && u.phone === currentUser.phone));
+        if (uIdx >= 0) usersData[uIdx].email = emailInput;
+        saveUsers();
+        sessionStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
+
+        let sbSynced = false;
+        try {
+          const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+          if (cfg && cfg.url && cfg.key && currentUser.supabaseId) {
+            const res = await fetch(`${cfg.url}/rest/v1/staff_accounts?id=eq.${encodeURIComponent(currentUser.supabaseId)}`, {
+              method: 'PATCH',
+              headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ email: emailInput })
+            });
+            sbSynced = res.ok;
+          }
+        } catch (e) {}
+
+        addAuditLog('UPDATE_EMAIL', `ตั้งค่า/เปลี่ยนอีเมลแจ้งเตือน: ${currentUser.fullName} (${emailInput})`);
+        await Swal.fire({
+          icon: 'success',
+          title: 'บันทึกอีเมลเรียบร้อย!',
+          text: sbSynced
+            ? `บันทึกอีเมล ${emailInput} ลงฐานข้อมูลแล้ว ระบบจะแจ้งเตือนทางอีเมลทุกครั้งที่เข้าสู่ระบบ`
+            : `บันทึกอีเมล ${emailInput} ในอุปกรณ์นี้แล้ว`,
+          confirmButtonColor: '#0284c7'
+        });
+      } finally {
+        _isEmailSetupModalOpen = false;
+      }
+    }
+
+    async function sendLoginAlertEmail(user, authMethod = 'password') {
+      if (!user || !user.email) return;
+      const gasUrl = typeof getGasWebAppUrl === 'function' ? getGasWebAppUrl() : '';
+      if (!gasUrl) return;
+      try {
+        const nowStr = new Date().toLocaleString('th-TH', {
+          timeZone: 'Asia/Bangkok',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false
+        });
+        const ua = (navigator.userAgent || '').slice(0, 120);
+        await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sendLoginAlertEmail',
+            email: user.email,
+            fullName: user.fullName || user.username || '-',
+            unit: user.unit || '-',
+            method: authMethod === 'pin' ? 'PIN 6 หลัก' : 'รหัสผ่านปกติ',
+            loginTime: nowStr,
+            deviceInfo: ua
+          })
+        });
+      } catch (err) {
+        console.warn('[TDDS] sendLoginAlertEmail warning:', err);
       }
     }
     function closeLoginModal() {
@@ -5275,16 +5389,18 @@
             role: mappedRole,
             status: r.status || 'Active',
             isActive: r.is_active !== false,
-            pinHash: r.pin_hash || undefined
+            pinHash: r.pin_hash || undefined,
+            email: r.email || undefined
           };
           const prev = existingMap.get(uname) || (r.phone ? existingMap.get(r.phone) : null);
           if (!prev) {
             usersData.push(mappedUser);
             changed = true;
           } else {
-            // อัปเดตข้อมูลล่าสุดจาก Supabase (รักษา pinHash ในเครื่องไว้หากฝั่ง Supabase ยังไม่มี)
+            // อัปเดตข้อมูลล่าสุดจาก Supabase (รักษา pinHash/email ในเครื่องไว้หากฝั่ง Supabase ยังไม่มี)
             const keepPin = mappedUser.pinHash || prev.pinHash;
-            Object.assign(prev, mappedUser, { id: prev.id, pinHash: keepPin });
+            const keepEmail = mappedUser.email || prev.email;
+            Object.assign(prev, mappedUser, { id: prev.id, pinHash: keepPin, email: keepEmail });
             changed = true;
           }
         });
@@ -5506,14 +5622,24 @@
         updateAuthUI();
         navigateTo('dashboard');
 
+        let showedSetup = false;
         if (!found.pinHash) {
+          showedSetup = true;
           await openSetupPin6Modal(true);
-        } else {
+        }
+        if (!currentUser.email) {
+          showedSetup = true;
+          await openSetupEmailModal(true);
+        }
+        // ส่งอีเมลแจ้งเตือนการเข้าสู่ระบบทุกครั้ง
+        sendLoginAlertEmail(currentUser, authMethod);
+
+        if (!showedSetup) {
           Swal.fire({
             icon: 'success',
             title: 'เข้าสู่ระบบสำเร็จ!',
-            text: `ยินดีต้อนรับ ${found.fullName} (${found.unit})`,
-            timer: 1800,
+            html: `ยินดีต้อนรับ <b>${found.fullName}</b> (${found.unit})<br><span class="text-[11px] text-slate-500">✉️ ส่งอีเมลแจ้งเตือนไปยัง ${currentUser.email} แล้ว</span>`,
+            timer: 2200,
             showConfirmButton: false
           });
         }
