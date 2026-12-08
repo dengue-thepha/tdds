@@ -5270,7 +5270,7 @@
           hour12: false
         });
         const ua = (navigator.userAgent || '').slice(0, 120);
-        await fetch(gasUrl, {
+        const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -5283,6 +5283,23 @@
             deviceInfo: ua
           })
         });
+        const rawTxt = await res.text().catch(() => '');
+        let data = null;
+        try { data = JSON.parse(rawTxt); } catch (e) {}
+        if (!res.ok || !data || data.status !== 'success') {
+          const errMsg = (data && data.message) ? data.message : (rawTxt ? rawTxt.slice(0, 120) : `HTTP ${res.status}`);
+          console.warn('[TDDS] sendLoginAlertEmail failed:', errMsg);
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              toast: true, position: 'top-end', icon: 'warning',
+              title: 'ส่งอีเมลแจ้งเตือนไม่สำเร็จ',
+              text: errMsg.includes('permission') || errMsg.includes('MailApp')
+                ? 'กรุณาอนุญาตสิทธิ์ส่งอีเมล (MailApp) ใน Google Apps Script และ Deploy เวอร์ชันใหม่'
+                : errMsg,
+              timer: 6000, showConfirmButton: false
+            });
+          }
+        }
       } catch (err) {
         console.warn('[TDDS] sendLoginAlertEmail warning:', err);
       }
