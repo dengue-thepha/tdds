@@ -292,6 +292,10 @@
               <p id="sbUserUnit" class="text-[10px] text-slate-500 truncate">สสอ.เทพา</p>
             </div>
           </div>
+          <button type="button" onclick="openSetupPin6Modal()" class="mt-2.5 w-full py-1.5 px-2.5 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+            <span>🔢</span>
+            <span>ตั้งค่า / เปลี่ยน PIN 6 หลัก</span>
+          </button>
         </div>
 
         <!-- Navigation Menu -->
@@ -1862,6 +1866,13 @@
 
         <!-- TAB 1: LOGIN FORM -->
         <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+          <!-- สลับวิธีเข้าสู่ระบบ: รหัสผ่าน / PIN 6 หลัก -->
+          <div class="bg-slate-100 p-1 rounded-xl grid grid-cols-2 gap-1">
+            <button type="button" id="loginMethodBtn-password" onclick="setLoginAuthMethod('password')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white text-teal-800 shadow-2xs transition">🔑 รหัสผ่านปกติ</button>
+            <button type="button" id="loginMethodBtn-pin" onclick="setLoginAuthMethod('pin')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">🔢 PIN 6 หลัก</button>
+          </div>
+          <input type="hidden" id="loginAuthMethod" value="password">
+
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">ชื่อผู้ใช้งาน (Username) หรือ เบอร์โทรศัพท์ *</label>
             <div class="relative">
@@ -1870,13 +1881,19 @@
             </div>
           </div>
 
-          <div>
+          <div id="loginPasswordGroup">
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">รหัสผ่าน (Password) *</label>
             <div class="relative">
               <span class="absolute left-3.5 top-3 text-slate-400 text-sm">🔑</span>
               <input type="password" id="loginPassword" required placeholder="กรอกรหัสผ่านของท่าน" class="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition">
               <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-sm p-0.5" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
             </div>
+          </div>
+
+          <div id="loginPinGroup" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">รหัส PIN 6 หลัก *</label>
+            <input type="password" id="loginPin6" inputmode="numeric" maxlength="6" pattern="\d{6}" autocomplete="one-time-code" placeholder="● ● ● ● ● ●" class="w-full px-4 py-3 text-center tracking-[0.6em] text-base font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition">
+            <p class="text-[10px] text-slate-400 mt-1 text-center">ตั้งค่า PIN 6 หลักได้จากเมนูด้านซ้ายหลังเข้าสู่ระบบด้วยรหัสผ่านครั้งแรก</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -4735,11 +4752,19 @@
         saveAudit();
       }
 
-      // Session
+      // Session (ตรวจสอบอายุ Idle เกิน 30 นาทีหรือไม่)
       const storedSession = localStorage.getItem(STORAGE_SESSION_KEY);
       if (storedSession) {
         try {
-          currentUser = JSON.parse(storedSession);
+          const lastAct = parseInt(localStorage.getItem('tdds_last_activity_at') || '0', 10);
+          if (lastAct > 0 && (Date.now() - lastAct) >= 30 * 60 * 1000) {
+            currentUser = null;
+            localStorage.removeItem(STORAGE_SESSION_KEY);
+            localStorage.removeItem('tdds_last_activity_at');
+          } else {
+            currentUser = JSON.parse(storedSession);
+            if (!lastAct) localStorage.setItem('tdds_last_activity_at', String(Date.now()));
+          }
         } catch(e) {
           currentUser = null;
         }
@@ -4994,10 +5019,135 @@
       document.getElementById('loginModal').classList.remove('hidden');
       switchAuthModalTab(defaultTab);
       if (defaultTab === 'login') {
-        document.getElementById('loginUsername')?.focus();
+        const lastU = localStorage.getItem('tdds_last_login_username') || '';
+        const uEl = document.getElementById('loginUsername');
+        if (uEl && !uEl.value && lastU) uEl.value = lastU;
+        const matchedU = lastU ? usersData.find(x => x.username === lastU || x.phone === lastU) : null;
+        if (matchedU && matchedU.pinHash) {
+          setLoginAuthMethod('pin');
+          document.getElementById('loginPin6')?.focus();
+        } else {
+          setLoginAuthMethod('password');
+          (uEl && uEl.value ? document.getElementById('loginPassword') : uEl)?.focus();
+        }
       } else {
         document.getElementById('reg_username')?.focus();
       }
+    }
+
+    function setLoginAuthMethod(mode) {
+      const mEl = document.getElementById('loginAuthMethod');
+      const pwGrp = document.getElementById('loginPasswordGroup');
+      const pinGrp = document.getElementById('loginPinGroup');
+      const pwInput = document.getElementById('loginPassword');
+      const pinInput = document.getElementById('loginPin6');
+      const btnPw = document.getElementById('loginMethodBtn-password');
+      const btnPin = document.getElementById('loginMethodBtn-pin');
+      if (!mEl) return;
+      mEl.value = mode;
+      if (mode === 'pin') {
+        pwGrp?.classList.add('hidden');
+        pinGrp?.classList.remove('hidden');
+        if (pwInput) pwInput.required = false;
+        if (pinInput) { pinInput.required = true; pinInput.value = ''; }
+        btnPin?.classList.add('bg-white', 'text-teal-800', 'shadow-2xs');
+        btnPin?.classList.remove('text-slate-600');
+        btnPw?.classList.remove('bg-white', 'text-teal-800', 'shadow-2xs');
+        btnPw?.classList.add('text-slate-600');
+      } else {
+        pinGrp?.classList.add('hidden');
+        pwGrp?.classList.remove('hidden');
+        if (pinInput) pinInput.required = false;
+        if (pwInput) pwInput.required = true;
+        btnPw?.classList.add('bg-white', 'text-teal-800', 'shadow-2xs');
+        btnPw?.classList.remove('text-slate-600');
+        btnPin?.classList.remove('bg-white', 'text-teal-800', 'shadow-2xs');
+        btnPin?.classList.add('text-slate-600');
+      }
+    }
+
+    async function hashPin6(pin, username) {
+      const raw = `TDDS_PIN_SALT_v1:${String(username || '').trim().toLowerCase()}:${String(pin || '').trim()}`;
+      if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 0;
+      for (let i = 0; i < raw.length; i++) h = ((h << 5) - h + raw.charCodeAt(i)) | 0;
+      return `fb_${Math.abs(h)}`;
+    }
+
+    async function openSetupPin6Modal() {
+      if (!currentUser) {
+        openLoginModal();
+        return;
+      }
+      const { value: formVals } = await Swal.fire({
+        title: '🔢 ตั้งค่า / เปลี่ยน PIN 6 หลัก',
+        html: `
+          <div class="text-left text-xs space-y-3">
+            <div class="p-2.5 bg-teal-50 border border-teal-200 rounded-xl text-teal-900">
+              ใช้สำหรับเข้าสู่ระบบอย่างรวดเร็วด้วยตัวเลข 6 หลัก (ไม่ต้องเสียค่า SMS OTP)
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">กำหนด PIN 6 หลักใหม่ *</label>
+              <input id="swalPin1" type="password" inputmode="numeric" maxlength="6" placeholder="ตัวเลข 6 หลัก เช่น 123456" class="w-full px-3 py-2 text-center tracking-[0.5em] text-base font-bold border border-slate-300 rounded-xl outline-none focus:border-teal-500">
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">ยืนยัน PIN 6 หลักอีกครั้ง *</label>
+              <input id="swalPin2" type="password" inputmode="numeric" maxlength="6" placeholder="กรอกซ้ำ 6 หลัก" class="w-full px-3 py-2 text-center tracking-[0.5em] text-base font-bold border border-slate-300 rounded-xl outline-none focus:border-teal-500">
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'บันทึก PIN 6 หลัก',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#0d9488',
+        preConfirm: () => {
+          const p1 = (document.getElementById('swalPin1')?.value || '').trim();
+          const p2 = (document.getElementById('swalPin2')?.value || '').trim();
+          if (!/^\d{6}$/.test(p1)) {
+            Swal.showValidationMessage('กรุณากรอกตัวเลขให้ครบ 6 หลักเท่านั้น (0-9)');
+            return false;
+          }
+          if (p1 !== p2) {
+            Swal.showValidationMessage('PIN ทั้ง 2 ช่องไม่ตรงกัน');
+            return false;
+          }
+          return p1;
+        }
+      });
+      if (!formVals) return;
+
+      const pinHash = await hashPin6(formVals, currentUser.username || currentUser.phone);
+      currentUser.pinHash = pinHash;
+      const uIdx = usersData.findIndex(u => u.username === currentUser.username || (u.phone && u.phone === currentUser.phone));
+      if (uIdx >= 0) usersData[uIdx].pinHash = pinHash;
+      saveUsers();
+      localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
+      localStorage.setItem('tdds_last_login_username', currentUser.username || currentUser.phone || '');
+
+      // พยายามซิงค์ pin_hash ขึ้น staff_accounts บน Supabase (ถ้าเพิ่มคอลัมน์แล้วจะใช้ได้ทุกเครื่อง)
+      let sbSynced = false;
+      try {
+        const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+        if (cfg && cfg.url && cfg.key && currentUser.supabaseId) {
+          const res = await fetch(`${cfg.url}/rest/v1/staff_accounts?id=eq.${encodeURIComponent(currentUser.supabaseId)}`, {
+            method: 'PATCH',
+            headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ pin_hash: pinHash })
+          });
+          sbSynced = res.ok;
+        }
+      } catch (e) {}
+
+      addAuditLog('UPDATE_PIN6', `ตั้งค่า/เปลี่ยน PIN 6 หลัก: ${currentUser.fullName}`);
+      Swal.fire({
+        icon: 'success',
+        title: 'ตั้งค่า PIN 6 หลักสำเร็จ!',
+        text: sbSynced ? 'บันทึกและซิงค์ขึ้นฐานข้อมูลกลางเรียบร้อย ใช้เข้าสู่ระบบได้ทันที' : 'บันทึกในอุปกรณ์นี้เรียบร้อย สามารถใช้ PIN 6 หลักเข้าสู่ระบบครั้งถัดไปได้ทันที',
+        confirmButtonColor: '#0d9488'
+      });
     }
     function closeLoginModal() {
       document.getElementById('loginModal').classList.add('hidden');
@@ -5102,15 +5252,17 @@
             villageNo: r.village_no ? String(r.village_no) : '',
             role: mappedRole,
             status: r.status || 'Active',
-            isActive: r.is_active !== false
+            isActive: r.is_active !== false,
+            pinHash: r.pin_hash || undefined
           };
           const prev = existingMap.get(uname) || (r.phone ? existingMap.get(r.phone) : null);
           if (!prev) {
             usersData.push(mappedUser);
             changed = true;
           } else {
-            // อัปเดตข้อมูลล่าสุดจาก Supabase
-            Object.assign(prev, mappedUser, { id: prev.id });
+            // อัปเดตข้อมูลล่าสุดจาก Supabase (รักษา pinHash ในเครื่องไว้หากฝั่ง Supabase ยังไม่มี)
+            const keepPin = mappedUser.pinHash || prev.pinHash;
+            Object.assign(prev, mappedUser, { id: prev.id, pinHash: keepPin });
             changed = true;
           }
         });
@@ -5240,14 +5392,65 @@
     async function handleLoginSubmit(e) {
       e.preventDefault();
       const u = document.getElementById('loginUsername').value.trim();
+      const authMethod = document.getElementById('loginAuthMethod')?.value || 'password';
       const p = document.getElementById('loginPassword').value.trim();
+      const pin6 = (document.getElementById('loginPin6')?.value || '').trim();
+
+      if (authMethod === 'pin') {
+        const lockUntil = parseInt(localStorage.getItem('tdds_pin_lock_until') || '0', 10);
+        if (lockUntil > Date.now()) {
+          const minsLeft = Math.ceil((lockUntil - Date.now()) / 60000);
+          Swal.fire({
+            icon: 'error',
+            title: 'กรอก PIN ผิดหลายครั้งเกินกำหนด',
+            text: `กรุณารออีก ${minsLeft} นาที หรือสลับไปเข้าสู่ระบบด้วยรหัสผ่านปกติ`,
+            confirmButtonColor: '#EF5350'
+          });
+          return;
+        }
+        if (!/^\d{6}$/.test(pin6)) {
+          Swal.fire({ icon: 'warning', title: 'กรุณากรอก PIN ตัวเลข 6 หลักให้ครบ' });
+          return;
+        }
+      }
 
       showLoading('กำลังตรวจสอบความถูกต้องบัญชีผู้ใช้...');
 
       // ซิงค์สถานะผู้ใช้ล่าสุดจาก Supabase ก่อนตรวจสอบ (กรณี Admin เพิ่งกดอนุมัติจากเครื่องอื่น)
       await fetchUsersFromSupabase();
 
-      const found = usersData.find(user => (user.username === u || (user.phone && user.phone === u)) && user.password === p);
+      let found = null;
+      if (authMethod === 'pin') {
+        const candUser = usersData.find(user => (user.username === u || (user.phone && user.phone === u)));
+        if (candUser) {
+          if (!candUser.pinHash) {
+            hideLoading();
+            Swal.fire({
+              icon: 'info',
+              title: 'บัญชียังไม่ได้ตั้งค่า PIN 6 หลัก',
+              text: 'กรุณาเข้าสู่ระบบด้วยรหัสผ่านปกติก่อน แล้วกด "ตั้งค่า / เปลี่ยน PIN 6 หลัก" ที่เมนูด้านซ้าย'
+            });
+            setLoginAuthMethod('password');
+            return;
+          }
+          const h1 = await hashPin6(pin6, candUser.username || candUser.phone);
+          const h2 = candUser.phone ? await hashPin6(pin6, candUser.phone) : '';
+          if (candUser.pinHash === h1 || (h2 && candUser.pinHash === h2)) {
+            found = candUser;
+            localStorage.removeItem('tdds_pin_fail_count');
+            localStorage.removeItem('tdds_pin_lock_until');
+          } else {
+            const fails = parseInt(localStorage.getItem('tdds_pin_fail_count') || '0', 10) + 1;
+            localStorage.setItem('tdds_pin_fail_count', String(fails));
+            if (fails >= 5) {
+              localStorage.setItem('tdds_pin_lock_until', String(Date.now() + 5 * 60 * 1000));
+              localStorage.setItem('tdds_pin_fail_count', '0');
+            }
+          }
+        }
+      } else {
+        found = usersData.find(user => (user.username === u || (user.phone && user.phone === u)) && user.password === p);
+      }
       hideLoading();
 
       if (found) {
@@ -5272,9 +5475,11 @@
 
         currentUser = found;
         localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentUser));
+        localStorage.setItem('tdds_last_login_username', found.username || found.phone || u);
+        recordUserActivity(true);
         closeLoginModal();
 
-        addAuditLog('LOGIN', `เข้าสู่ระบบสำเร็จในฐานะ ${found.fullName} (${found.unit})`);
+        addAuditLog('LOGIN', `เข้าสู่ระบบสำเร็จ (${authMethod === 'pin' ? 'PIN 6 หลัก' : 'รหัสผ่าน'}) ในฐานะ ${found.fullName} (${found.unit})`);
 
         Swal.fire({
           icon: 'success',
@@ -5315,6 +5520,8 @@
             }
             currentUser = null;
             localStorage.removeItem(STORAGE_SESSION_KEY);
+            localStorage.removeItem(STORAGE_LAST_ACTIVITY_KEY);
+            hideIdleWarningBanner();
             updateAuthUI();
             navigateTo('dashboard');
             hideLoading();
@@ -5329,6 +5536,113 @@
         }
       });
     }
+
+    // -------------------------------------------------------------
+    // 4.5 IDLE AUTO-LOGOUT (ตัดการเชื่อมต่ออัตโนมัติเมื่อไม่ใช้งาน 30 นาที)
+    // -------------------------------------------------------------
+    const STORAGE_LAST_ACTIVITY_KEY = 'tdds_last_activity_at';
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;       // 30 นาที
+    const IDLE_WARN_BEFORE_MS = 60 * 1000;        // แจ้งเตือนก่อนตัด 1 นาที
+    let _lastActivityThrottleMs = 0;
+    let _idleMonitorTimer = null;
+
+    function recordUserActivity(force = false) {
+      if (!currentUser) return;
+      const now = Date.now();
+      if (!force && (now - _lastActivityThrottleMs) < 5000) return;
+      _lastActivityThrottleMs = now;
+      try {
+        localStorage.setItem(STORAGE_LAST_ACTIVITY_KEY, String(now));
+      } catch (e) {}
+      hideIdleWarningBanner();
+    }
+
+    function hideIdleWarningBanner() {
+      const el = document.getElementById('tddsIdleWarningBanner');
+      if (el) el.remove();
+    }
+
+    function showIdleWarningBanner(secLeft) {
+      let el = document.getElementById('tddsIdleWarningBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'tddsIdleWarningBanner';
+        el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] bg-slate-900 text-white border border-amber-400 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 text-xs max-w-[92vw]';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = `
+        <span class="text-base">⏳</span>
+        <span>ไม่มีการใช้งานใกล้ครบ 30 นาที ระบบจะออกจากระบบอัตโนมัติใน <b class="text-amber-300">${secLeft} วินาที</b></span>
+        <button type="button" onclick="recordUserActivity(true)" class="bg-teal-500 hover:bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg whitespace-nowrap transition">ใช้งานต่อ</button>
+      `;
+    }
+
+    function performForceAutoLogout() {
+      if (!currentUser) return;
+      const prevName = currentUser.fullName || 'เจ้าหน้าที่';
+      addAuditLog('AUTO_LOGOUT', `ออกจากระบบอัตโนมัติ (ไม่มีการใช้งานเกิน 30 นาที): ${prevName}`);
+      currentUser = null;
+      localStorage.removeItem(STORAGE_SESSION_KEY);
+      localStorage.removeItem(STORAGE_LAST_ACTIVITY_KEY);
+      hideIdleWarningBanner();
+
+      // ปิด modal ที่อาจเปิดค้างอยู่เพื่อความปลอดภัยของข้อมูลผู้ป่วย
+      if (typeof closePatientModal === 'function') closePatientModal();
+      if (typeof closePatientViewModal === 'function') closePatientViewModal();
+
+      updateAuthUI();
+      navigateTo('dashboard');
+
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'info',
+          title: 'ออกจากระบบอัตโนมัติ',
+          text: 'ไม่มีการใช้งานเกิน 30 นาที ระบบได้ออกจากระบบเพื่อความปลอดภัยของข้อมูลผู้ป่วย กรุณาเข้าสู่ระบบใหม่อีกครั้ง',
+          confirmButtonColor: '#0d9488'
+        });
+      }
+    }
+
+    function checkIdleSessionTimeout() {
+      if (!currentUser) {
+        hideIdleWarningBanner();
+        return;
+      }
+      const lastAct = parseInt(localStorage.getItem(STORAGE_LAST_ACTIVITY_KEY) || '0', 10);
+      if (!lastAct) {
+        recordUserActivity(true);
+        return;
+      }
+      const elapsed = Date.now() - lastAct;
+      const remaining = IDLE_TIMEOUT_MS - elapsed;
+      if (remaining <= 0) {
+        performForceAutoLogout();
+      } else if (remaining <= IDLE_WARN_BEFORE_MS) {
+        showIdleWarningBanner(Math.max(1, Math.ceil(remaining / 1000)));
+      } else {
+        hideIdleWarningBanner();
+      }
+    }
+
+    (function initIdleSessionMonitor() {
+      const activityEvents = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
+      activityEvents.forEach(evt => {
+        window.addEventListener(evt, () => recordUserActivity(false), { passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkIdleSessionTimeout();
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_SESSION_KEY && !e.newValue && currentUser) {
+          currentUser = null;
+          hideIdleWarningBanner();
+          updateAuthUI();
+          navigateTo('dashboard');
+        }
+      });
+      if (_idleMonitorTimer) clearInterval(_idleMonitorTimer);
+      _idleMonitorTimer = setInterval(checkIdleSessionTimeout, 10000);
+    })();
 
     // -------------------------------------------------------------
     // 5. DASHBOARD CALCULATIONS & METRICS (14 & 28 Days)
@@ -8685,11 +8999,11 @@
       // Year auto current
       document.getElementById('p_year').value = String(getCurrentThaiYear());
       
-      // Auto dates
+      // Auto dates (ใช้เวลาประเทศไทย Asia/Bangkok เสมอ)
       const now = new Date();
-      document.getElementById('p_notified_datetime').value = now.toISOString().slice(0, 16);
-      document.getElementById('p_notified_area_datetime').value = now.toISOString().slice(0, 16);
-      document.getElementById('p_illness_date').value = now.toISOString().split('T')[0];
+      document.getElementById('p_notified_datetime').value = toLocalDatetimeInput(now);
+      document.getElementById('p_notified_area_datetime').value = toLocalDatetimeInput(now);
+      document.getElementById('p_illness_date').value = toLocalDatetimeInput(now).slice(0, 10);
 
       // Auto investigator & position
       if (currentUser) {
@@ -9389,9 +9703,9 @@
         }
       }
       window._bypassDuplicateCheckOnce = false;
-      showLoading('กำลังบันทึกข้อมูลผู้ป่วย...');
+      showLoading('กำลังบันทึกข้อมูลและส่งขึ้นฐานข้อมูลกลาง...');
 
-      setTimeout(() => {
+      setTimeout(async () => {
         const id = document.getElementById('patientFormId').value || 'p_' + Date.now();
         const isEdit = !!currentEditingPatientId;
 
@@ -9521,42 +9835,62 @@
           addAuditLog('UPDATE_PATIENT', `แก้ไขข้อมูลผู้ป่วย: ${mergedPatient.fullName} (ID: ${id})`);
           savePatients();
 
-          upsertPatientToSupabase(mergedPatient, true).then(sbRes => {
-            if (sbRes && sbRes.ok) {
-              savePatients();
-              applyDashboardFilters();
-              renderPatientTable();
-              if (typeof populatePersonFilters === 'function') populatePersonFilters();
-            } else if (sbRes && sbRes.rlsBlocked) {
-              Swal.fire({
-                toast: true, position: 'top-end', icon: 'warning',
-                title: 'บันทึกในเครื่องแล้ว แต่ Supabase ติดสิทธิ์ RLS (กรุณารัน enable_current_dengue_cases_sync.sql)',
-                timer: 5000, showConfirmButton: false
-              });
-            } else if (sbRes && sbRes.ok === false) {
-              Swal.fire({
-                toast: true, position: 'top-end', icon: 'warning',
-                title: 'บันทึกในเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ',
-                text: sbRes.error || '',
-                timer: 5000, showConfirmButton: false
-              });
-            }
-          });
+          const sbRes = await upsertPatientToSupabase(mergedPatient, true);
+          if (sbRes && sbRes.ok) {
+            savePatients();
+            if (typeof populatePersonFilters === 'function') populatePersonFilters();
+          }
 
           hideLoading();
           closePatientModal();
 
-          Swal.fire({
-            icon: 'success',
-            title: 'แก้ไขข้อมูลสำเร็จ',
-            text: `แก้ไขข้อมูลผู้ป่วย "${mergedPatient.fullName}" เรียบร้อยแล้ว`,
-            timer: 1800,
-            showConfirmButton: false
-          });
-
           applyDashboardFilters();
           renderPatientTable();
           renderMapMarkers();
+
+          if (sbRes && sbRes.ok) {
+            Swal.fire({
+              icon: 'success',
+              title: 'บันทึกการแก้ไขลงฐานข้อมูลสำเร็จ!',
+              html: `
+                <div class="text-left text-xs space-y-2 mt-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                  <div class="flex items-start gap-2 text-teal-800 font-semibold">
+                    <span class="text-base">✅</span>
+                    <div>แก้ไขข้อมูล <b>${mergedPatient.fullName}</b> (${mergedPatient.patientCode || '-'}) เรียบร้อยแล้ว</div>
+                  </div>
+                  <div class="flex items-start gap-2 text-emerald-800 font-semibold">
+                    <span class="text-base">☁️</span>
+                    <div>บันทึกลงฐานข้อมูลกลาง (Supabase) เรียบร้อยแล้ว</div>
+                  </div>
+                  <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-200 flex items-center gap-1">
+                    <span>⚙️</span> กำลังอัปเดตไฟล์ .PDF เข้า Google Drive ในเบื้องหลัง
+                  </div>
+                </div>
+              `,
+              timer: 2600,
+              showConfirmButton: true,
+              confirmButtonText: 'ตกลง',
+              confirmButtonColor: '#0d9488'
+            });
+          } else if (sbRes && sbRes.queued) {
+            Swal.fire({
+              icon: 'info',
+              title: 'บันทึกในเครื่องแล้ว (รอซิงค์เข้าฐาน)',
+              text: `ไม่มีสัญญาณอินเทอร์เน็ต ระบบเก็บการแก้ไข "${mergedPatient.fullName}" เข้าคิวรอซิงค์อัตโนมัติแล้ว`
+            });
+          } else if (sbRes && sbRes.rlsBlocked) {
+            Swal.fire({
+              icon: 'warning',
+              title: 'บันทึกในเครื่องแล้ว แต่ Supabase ติดสิทธิ์ RLS',
+              text: 'กรุณารัน enable_current_dengue_cases_sync.sql ใน Supabase SQL Editor'
+            });
+          } else {
+            Swal.fire({
+              icon: 'warning',
+              title: 'บันทึกในเครื่องแล้ว แต่ส่งขึ้นฐานข้อมูลไม่สำเร็จ',
+              text: sbRes?.error || 'กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดอัปเดตข้อมูลอีกครั้ง'
+            });
+          }
 
           // โยนไฟล์ .PDF เข้า Google Drive ทันทีทุกครั้งที่กดบันทึกแก้ไขเคส
           uploadPatientInvestigationPdfToDrive(mergedPatient, true);
@@ -9575,26 +9909,11 @@
           addAuditLog('CREATE_PATIENT', `บันทึกผู้ป่วยรายใหม่: ${patientObj.fullName} (${patientObj.diagnosis})`);
           savePatients();
 
-          upsertPatientToSupabase(patientObj, false).then(sbRes => {
-            if (sbRes && sbRes.ok) {
-              savePatients();
-              applyDashboardFilters();
-              renderPatientTable();
-              if (typeof populatePersonFilters === 'function') populatePersonFilters();
-            } else if (sbRes && sbRes.rlsBlocked) {
-              Swal.fire({
-                icon: 'warning',
-                title: 'บันทึกในเครื่องแล้ว (Supabase รอปลดล็อกสิทธิ์เขียน)',
-                html: 'ข้อมูลถูกบันทึกในเบราว์เซอร์แล้ว แต่ยังไม่เข้าตาราง <b>current_dengue_cases</b> บน Supabase เนื่องจาก RLS บล็อกสิทธิ์ <code>anon</code><br><br>กรุณานำไฟล์ <code>enable_current_dengue_cases_sync.sql</code> ไปรันใน Supabase SQL Editor เพียงครั้งเดียวครับ'
-              });
-            } else if (sbRes && sbRes.ok === false) {
-              Swal.fire({
-                icon: 'warning',
-                title: 'บันทึกในเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ',
-                text: `ข้อมูลถูกเก็บในเครื่องนี้แล้ว แต่ยังไม่ขึ้นฐานข้อมูลกลาง (${sbRes.error || 'ไม่ทราบสาเหตุ'})`
-              });
-            }
-          });
+          const sbRes = await upsertPatientToSupabase(patientObj, false);
+          if (sbRes && sbRes.ok) {
+            savePatients();
+            if (typeof populatePersonFilters === 'function') populatePersonFilters();
+          }
 
           hideLoading();
           closePatientModal();
@@ -9603,8 +9922,8 @@
           renderPatientTable();
           renderMapMarkers();
 
-          // Action 1: บันทึกเป็น PDF ลง Google Drive + Action 2: แจ้งเตือนเข้า Telegram กลุ่มงานระบาด
-          processNewPatientActions(patientObj);
+          // Action 1: แสดงสถานะฐานข้อมูล + แจ้งเตือน Telegram + Action 2: บันทึกเป็น PDF ลง Google Drive
+          processNewPatientActions(patientObj, sbRes);
         }
       }, 400);
     }
@@ -10629,8 +10948,8 @@
 https://dengue-thepha.github.io/tdds/`;
     }
 
-    // กระบวนการเมื่อบันทึกผู้ป่วยรายใหม่: ส่งข้อความแจ้งเตือน Telegram ทันทีก่อน แล้วค่อยสร้าง/แนบ PDF เบื้องหลัง
-    async function processNewPatientActions(patientObj) {
+    // กระบวนการเมื่อบันทึกผู้ป่วยรายใหม่: แสดงผลสถานะฐานข้อมูล + ส่งแจ้งเตือน Telegram + สร้าง/แนบ PDF เบื้องหลัง
+    async function processNewPatientActions(patientObj, sbRes = null) {
       showLoading('กำลังส่งข้อความแจ้งเตือนเข้ากลุ่ม Telegram...');
 
       const messageText = buildTelegramNotificationMessage(patientObj);
@@ -10638,26 +10957,48 @@ https://dengue-thepha.github.io/tdds/`;
 
       hideLoading();
 
-      // แสดงแจ้งเตือนยืนยันการบันทึกและส่งข้อความทันที
+      let dbRowHtml = '';
+      if (sbRes && sbRes.ok) {
+        dbRowHtml = `
+          <div class="flex items-start gap-2 text-emerald-800 font-semibold">
+            <span class="text-base">☁️</span>
+            <div>บันทึกลงฐานข้อมูลกลาง (Supabase) เรียบร้อยแล้ว (${patientObj.patientCode || '-'})</div>
+          </div>`;
+      } else if (sbRes && sbRes.queued) {
+        dbRowHtml = `
+          <div class="flex items-start gap-2 text-amber-700 font-semibold">
+            <span class="text-base">📤</span>
+            <div>ไม่มีสัญญาณ — เก็บเข้าคิวรอซิงค์ขึ้นฐานข้อมูลอัตโนมัติแล้ว</div>
+          </div>`;
+      } else {
+        dbRowHtml = `
+          <div class="flex items-start gap-2 text-rose-700 font-semibold">
+            <span class="text-base">⚠️</span>
+            <div>บันทึกในเครื่องแล้ว แต่ส่งขึ้นฐานข้อมูลกลางไม่สำเร็จ (${sbRes?.error || 'ตรวจสอบการเชื่อมต่อ'})</div>
+          </div>`;
+      }
+
+      // แสดงแจ้งเตือนยืนยันการบันทึกครบทุกสถานะชัดเจน
       Swal.fire({
-        icon: 'success',
-        title: 'บันทึกผู้ป่วยรายใหม่สำเร็จ!',
+        icon: (sbRes && sbRes.ok) ? 'success' : 'warning',
+        title: (sbRes && sbRes.ok) ? 'บันทึกข้อมูลลงฐานข้อมูลสำเร็จ!' : 'บันทึกในเครื่องแล้ว (รอซิงค์ฐานข้อมูล)',
         html: `
           <div class="text-left text-xs space-y-2 mt-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
             <div class="flex items-start gap-2 text-teal-800 font-semibold">
               <span class="text-base">✅</span>
               <div>บันทึกข้อมูล <b>${patientObj.fullName}</b> (${patientObj.diagnosis}) เรียบร้อยแล้ว</div>
             </div>
+            ${dbRowHtml}
             <div class="flex items-start gap-2 ${tgOk ? 'text-emerald-800' : 'text-amber-700'} font-semibold">
               <span class="text-base">${tgOk ? '📲' : '⚠️'}</span>
               <div>${tgOk ? 'ส่งข้อความแจ้งเตือนเข้ากลุ่ม Telegram เรียบร้อยแล้ว' : 'ส่งข้อความ Telegram ไม่สำเร็จ (กรุณาตรวจสอบอินเทอร์เน็ต)'}</div>
             </div>
             <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-200 flex items-center gap-1">
-              <span>⚙️</span> ระบบกำลังสร้างและแนบไฟล์ .PDF เฉพาะเคสนี้เพิ่มเติมในเบื้องหลัง (ไม่ต้องรอหน้าต่างนี้)
+              <span>⚙️</span> ระบบกำลังสร้างไฟล์ .PDF และอัปโหลดเข้า Google Drive ในเบื้องหลัง
             </div>
           </div>
         `,
-        timer: 2600,
+        timer: 3200,
         showConfirmButton: true,
         confirmButtonText: 'ตกลง',
         confirmButtonColor: '#0d9488'
@@ -17367,10 +17708,27 @@ ${topHcText}${noteBlock}
 
     function toLocalDatetimeInput(val) {
       if (!val) return '';
-      const d = new Date(val);
+      const d = val instanceof Date ? val : new Date(val);
       if (isNaN(d.getTime())) return String(val);
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      try {
+        // แปลงเป็นเวลาประเทศไทย (Asia/Bangkok, UTC+7) เสมอ
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Bangkok',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(d);
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        const hh = map.hour === '24' ? '00' : map.hour;
+        return `${map.year}-${map.month}-${map.day}T${hh}:${map.minute}`;
+      } catch (e) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
     }
 
     function mapSupabaseRowToPatient(row, existingLocal = null) {
