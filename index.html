@@ -4841,7 +4841,6 @@
       if (auditData.length > 200) auditData.pop();
       saveAudit();
       renderAuditTable();
-      if (typeof ensureUserPinConfigured === 'function') ensureUserPinConfigured();
     }
 
     // -------------------------------------------------------------
@@ -4943,6 +4942,7 @@
         authActions.classList.add('flex');
 
         topbarUnitBadge.classList.remove('hidden');
+        topbarUnitBadge.classList.add('md:flex');
         topbarUnitName.innerText = currentUser.unit;
 
         // User info in header
@@ -4996,6 +4996,8 @@
         authActions.classList.remove('flex');
 
         topbarUnitBadge.classList.add('hidden');
+        topbarUnitBadge.classList.remove('md:flex', 'flex');
+        if (topbarUnitName) topbarUnitName.innerText = 'ทั่วไป (สาธารณะ)';
         sidebarUserCard.classList.add('hidden');
 
         document.getElementById('dashboardModeBadge').innerText = 'ระบบเฝ้าระวังข้อมูลสาธารณะ อ.เทพา (ยังไม่ได้เข้าสู่ระบบ)';
@@ -5018,7 +5020,9 @@
       if (typeof renderPersonScopeBanner === 'function') renderPersonScopeBanner();
       if (typeof populatePersonFilters === 'function') populatePersonFilters();
       renderAuditTable();
-      if (typeof ensureUserPinConfigured === 'function') ensureUserPinConfigured();
+      if (!window._handlingLoginSubmit && typeof ensureUserPinConfigured === 'function') {
+        ensureUserPinConfigured();
+      }
     }
 
     // -------------------------------------------------------------
@@ -5170,15 +5174,13 @@
       }
     }
 
-    function ensureUserPinConfigured() {
-      if (currentUser && !currentUser.pinHash && !_isPinSetupModalOpen) {
-        setTimeout(() => {
-          if (currentUser && !currentUser.pinHash) openSetupPin6Modal(true);
-        }, 400);
-      } else if (currentUser && !currentUser.email && !_isEmailSetupModalOpen && !_isPinSetupModalOpen) {
-        setTimeout(() => {
-          if (currentUser && currentUser.pinHash && !currentUser.email) openSetupEmailModal(true);
-        }, 450);
+    async function ensureUserPinConfigured() {
+      if (!currentUser || _isPinSetupModalOpen || _isEmailSetupModalOpen) return;
+      if (!currentUser.pinHash) {
+        await openSetupPin6Modal(true);
+      }
+      if (currentUser && !currentUser.email) {
+        await openSetupEmailModal(true);
       }
     }
 
@@ -5619,29 +5621,34 @@
 
         addAuditLog('LOGIN', `เข้าสู่ระบบสำเร็จ (${authMethod === 'pin' ? 'PIN 6 หลัก' : 'รหัสผ่าน'}) ในฐานะ ${found.fullName} (${found.unit})`);
 
-        updateAuthUI();
-        navigateTo('dashboard');
+        window._handlingLoginSubmit = true;
+        try {
+          updateAuthUI();
+          navigateTo('dashboard');
 
-        let showedSetup = false;
-        if (!found.pinHash) {
-          showedSetup = true;
-          await openSetupPin6Modal(true);
-        }
-        if (!currentUser.email) {
-          showedSetup = true;
-          await openSetupEmailModal(true);
-        }
-        // ส่งอีเมลแจ้งเตือนการเข้าสู่ระบบทุกครั้ง
-        sendLoginAlertEmail(currentUser, authMethod);
+          let showedSetup = false;
+          if (!currentUser.pinHash) {
+            showedSetup = true;
+            await openSetupPin6Modal(true);
+          }
+          if (currentUser && !currentUser.email) {
+            showedSetup = true;
+            await openSetupEmailModal(true);
+          }
+          // ส่งอีเมลแจ้งเตือนการเข้าสู่ระบบทุกครั้ง
+          sendLoginAlertEmail(currentUser, authMethod);
 
-        if (!showedSetup) {
-          Swal.fire({
-            icon: 'success',
-            title: 'เข้าสู่ระบบสำเร็จ!',
-            html: `ยินดีต้อนรับ <b>${found.fullName}</b> (${found.unit})<br><span class="text-[11px] text-slate-500">✉️ ส่งอีเมลแจ้งเตือนไปยัง ${currentUser.email} แล้ว</span>`,
-            timer: 2200,
-            showConfirmButton: false
-          });
+          if (!showedSetup) {
+            Swal.fire({
+              icon: 'success',
+              title: 'เข้าสู่ระบบสำเร็จ!',
+              html: `ยินดีต้อนรับ <b>${found.fullName}</b> (${found.unit})<br><span class="text-[11px] text-slate-500">✉️ ส่งอีเมลแจ้งเตือนไปยัง ${currentUser.email} แล้ว</span>`,
+              timer: 2200,
+              showConfirmButton: false
+            });
+          }
+        } finally {
+          window._handlingLoginSubmit = false;
         }
       } else {
         Swal.fire({
