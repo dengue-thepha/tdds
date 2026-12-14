@@ -347,6 +347,15 @@
             <span>มาตรการ 3-3-1 (3ชม. / พ่น 1 วัน)</span>
           </button>
 
+          <!-- Menu: Export Follow-up Link for OSM (อสม.ติดตามควบคุมโรค 3 ชม.) -->
+          <button onclick="navigateTo('osm-followup')" id="menu-osm-followup" class="sidebar-menu-item auth-only hidden w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-sky-700 hover:bg-sky-50/70 transition">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-5 text-center text-base">📲</span>
+              <span class="truncate">ส่งออกให้ อสม.ติดตาม</span>
+            </span>
+            <span id="osmFollowupPendingBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">0</span>
+          </button>
+
           <!-- Menu: New Patient Form (Visible for Logged In) -->
           <button onclick="openPatientModal('new')" id="menu-new-patient" class="sidebar-menu-item auth-only hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 hover:bg-teal-50/70 transition">
             <span class="w-5 text-center text-base">➕</span>
@@ -1416,6 +1425,91 @@
               </thead>
               <tbody id="diseaseControlTbody" class="divide-y divide-slate-100">
                 <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- VIEW 5C: EXPORT FOLLOW-UP LINK FOR OSM (อสม.ติดตาม)       -->
+      <!-- ======================================================== -->
+      <section id="view-osm-followup" class="view-panel auth-only hidden space-y-4">
+        <!-- Create Link Card -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span class="text-lg">📲</span>
+                <span>ส่งออกรายงานให้ อสม.ติดตามควบคุมโรค (3 ชม.ที่ 2)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                สร้างลิงก์เฉพาะกิจ + รหัสเปิดดู 4 หลัก (PDPA Protected) ให้ อสม. บันทึกผลสำรวจลูกน้ำและภาพถ่ายโดยไม่ต้องล็อกอิน จากนั้น จนท. ตรวจสอบและกดยืนยันเพื่อแจ้งเตือน 3 ชม.ที่ 2
+              </p>
+            </div>
+            <button type="button" onclick="fetchOsmFollowupTasksFromSupabase(false)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 self-start">
+              <span>🔄</span><span>รีเฟรชรายการ</span>
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-3">
+            <div class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+              <span>🔗</span><span>สร้างลิงก์ใหม่ส่งให้ อสม. (ป้องกัน PDPA: รหัส 4 หลัก • หมดอายุ 24 ชม. • ปกปิดชื่อ/งดแสดงผล LAB)</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">เลือกผู้ป่วย (เคสยืนยันในพื้นที่แล้ว) *</label>
+                <select id="osmTaskPatientSelect" class="w-full text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-sky-500">
+                  <option value="">-- เลือกผู้ป่วย --</option>
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">ชื่อ อสม. ผู้รับผิดชอบ (ถ้ามี)</label>
+                <input type="text" id="osmTaskOsmName" placeholder="เช่น นางสมศรี ใจดี" class="w-full text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-sky-500">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">หมายเหตุถึง อสม.</label>
+                <input type="text" id="osmTaskNote" placeholder="เช่น สำรวจ 100 ม." class="w-full text-xs px-3 py-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-sky-500">
+              </div>
+              <div class="md:col-span-2">
+                <button type="button" onclick="createOsmFollowupTask()" class="w-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl shadow-xs transition active:scale-95">
+                  🔗 สร้างลิงก์ส่ง อสม.
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="flex flex-col sm:flex-row gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">⏳ รอ อสม.ส่ง: <b id="osmStatPending">0</b></span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-semibold">📝 รอ จนท.ตรวจสอบ: <b id="osmStatSubmitted">0</b></span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">✅ ยืนยันแล้ว: <b id="osmStatVerified">0</b></span>
+            </div>
+            <select id="osmTaskStatusFilter" onchange="renderOsmFollowupView()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-sky-500 font-medium">
+              <option value="all">ทุกสถานะ</option>
+              <option value="submitted_by_osm">📝 อสม.ส่งแล้ว (รอ จนท.ตรวจสอบ)</option>
+              <option value="pending_osm">⏳ รอ อสม.บันทึก</option>
+              <option value="verified">✅ ยืนยันและแจ้ง 3 ชม.ที่ 2 แล้ว</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tasks Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200/80">
+                <tr>
+                  <th class="px-4 py-3">ผู้ป่วย / ที่อยู่</th>
+                  <th class="px-4 py-3">อสม. / รหัสเปิดดู</th>
+                  <th class="px-4 py-3">สถานะ</th>
+                  <th class="px-4 py-3">ผลสำรวจจาก อสม.</th>
+                  <th class="px-4 py-3 text-center">ดำเนินการ</th>
+                </tr>
+              </thead>
+              <tbody id="osmFollowupTbody" class="divide-y divide-slate-100">
+                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ยังไม่มีรายการส่งออกให้ อสม.ติดตาม</td></tr>
               </tbody>
             </table>
           </div>
@@ -4447,6 +4541,7 @@
           });
           if (typeof renderPatientTable === 'function') renderPatientTable();
           if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
         }
       } catch (err) {
         console.warn('[TDDS] hydrateReportsFromIDB warning:', err);
@@ -4916,6 +5011,9 @@
           renderPatientTable();
         } else if (viewId === 'disease-control') {
           if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
+        } else if (viewId === 'osm-followup') {
+          if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
         } else if (viewId === 'event-registry') {
           if (typeof renderEventRegistryView === 'function') renderEventRegistryView();
         } else if (viewId === 'person-import' || viewId === 'radius-search') {
@@ -5013,6 +5111,7 @@
       applyDashboardFilters();
       renderPatientTable();
       if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
       if (typeof updatePublicEventCounters === 'function') updatePublicEventCounters();
       if (typeof renderEventRegistryView === 'function' && currentUser && currentUser.role === 'admin') renderEventRegistryView();
       renderUserTable();
@@ -11889,7 +11988,7 @@ https://dengue-thepha.github.io/tdds/`;
       renderDcPhotoGrids();
     }
 
-    async function openDiseaseControlModal(patientId) {
+    async function openDiseaseControlModal(patientId, osmTask = null) {
       const p = patientsData.find(item => item.id === patientId || item.patientCode === patientId);
       if (!p) {
         Swal.fire({ icon: 'warning', title: 'ไม่พบข้อมูลผู้ป่วย' });
@@ -11923,6 +12022,12 @@ https://dengue-thepha.github.io/tdds/`;
 
       const firstTreat = (p.treatments && p.treatments[0]) || {};
       const notifDisp = p.notifiedDatetime ? formatControlDateTimeBE(p.notifiedDatetime) : '-';
+      window._activeReviewOsmTaskId = osmTask ? osmTask.id : null;
+      window._activeReviewOsmTaskToken = osmTask ? osmTask.token : null;
+      const osmBannerNote = osmTask
+        ? `<div class="mt-2 p-2.5 rounded-xl bg-sky-50 border border-sky-300 text-sky-900 text-[11px] font-semibold">📝 ดึงข้อมูลสำรวจที่ อสม. (${osmTask.osm_report_data?.controllerName || osmTask.assigned_osm_name || '-'}) ส่งมาแล้ว — กรุณาตรวจสอบความถูกต้อง และกดบันทึกด้านล่างเพื่อยืนยันและแจ้งเตือน 3 ชม.ที่ 2</div>`
+        : '';
+
       document.getElementById('dcPatientBanner').innerHTML = `
         <div class="font-bold text-teal-900 text-sm">${p.fullName} • เพศ: ${p.gender || '-'} • อายุ: ${p.ageYear ?? 0} ปี ${p.ageMonth ?? 0} เดือน</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-600 mt-1">
@@ -11931,10 +12036,11 @@ https://dengue-thepha.github.io/tdds/`;
           <div>📅 วันเริ่มป่วย: <b>${formatBEDateOnlySlash(p.illnessDate)}</b> | รับรักษา: <b>${formatBEDateOnlySlash(firstTreat.date || p.treatmentDate)}</b> (${firstTreat.hospital || p.hospitalType || '-'})</div>
           <div>📢 รับแจ้ง: <b>${notifDisp}</b> | วินิจฉัย: <b class="text-teal-700">${p.diagnosis || 'DF'}</b> (${p.patientType || 'IPD'})</div>
         </div>
+        ${osmBannerNote}
       `;
 
-      // ดึงรายงานเดิมจากหน่วยความจำ หากไม่มีภาพหรือข้อมูลไม่ครบ ให้ดึงจาก IndexedDB ทันที
-      let existing = getDiseaseControlReport(p);
+      // ดึงรายงานเดิมจากหน่วยความจำ หรือข้อมูลจาก อสม. (ถ้าเปิดจากโหมดตรวจสอบรายงาน อสม.)
+      let existing = (osmTask && osmTask.osm_report_data) ? { ...osmTask.osm_report_data } : getDiseaseControlReport(p);
       const hasAnyPhotos = existing && ((existing.indoorPhotos && existing.indoorPhotos.some(Boolean)) || (existing.outdoorPhotos && existing.outdoorPhotos.some(Boolean)));
       if (!existing || !hasAnyPhotos) {
         const idbRep = await getReportFromIDB(IDB_STORE_DC, p.id)
@@ -12381,6 +12487,7 @@ https://dengue-thepha.github.io/tdds/`;
         saveDiseaseControlStore();
         if (typeof renderPatientTable === 'function') renderPatientTable();
         if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
       } catch (e) {}
     }
 
@@ -12556,10 +12663,16 @@ https://dengue-thepha.github.io/tdds/`;
       ]);
 
       addAuditLog('DISEASE_CONTROL_331', `${isEdit ? 'แก้ไข' : 'บันทึก'}รายงานควบคุมโรคเบื้องต้น: ${p.fullName} (CI บ้าน ${report.ciPatient}%, CI 100ม. ${report.ci100m}%, HI ${report.hi100m}%)`);
+      if (window._activeReviewOsmTaskId && typeof markOsmTaskVerified === 'function') {
+        await markOsmTaskVerified(window._activeReviewOsmTaskId);
+        window._activeReviewOsmTaskId = null;
+        window._activeReviewOsmTaskToken = null;
+      }
       hideLoading();
       closeDiseaseControlModal();
       renderPatientTable();
       renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
 
       const hasGasUrl = !!getGasWebAppUrl();
       Swal.fire({
@@ -13184,6 +13297,7 @@ https://dengue-thepha.github.io/tdds/`;
         saveSprayControlStore();
         if (typeof renderPatientTable === 'function') renderPatientTable();
         if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
       } catch (e) {}
     }
 
@@ -18108,6 +18222,7 @@ ${topHcText}${noteBlock}
         applyDashboardFilters();
         renderPatientTable();
         if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
+      if (typeof renderOsmFollowupView === 'function') renderOsmFollowupView();
         renderMapMarkers();
         if (typeof populatePersonFilters === 'function') populatePersonFilters();
 
@@ -18476,6 +18591,613 @@ ${topHcText}${noteBlock}
     };
 
   })();
+  </script>
+  <!-- ============================================================== -->
+  <!-- MODAL: OSM PUBLIC FOLLOW-UP FORM (อสม.บันทึกโดยไม่ต้องล็อกอิน)   -->
+  <!-- ============================================================== -->
+  <div id="osmPublicFollowupModal" class="fixed inset-0 z-[120] bg-slate-900/80 backdrop-blur-xs hidden overflow-y-auto p-3 sm:p-5">
+    <div class="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-4">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-sky-700 via-teal-700 to-emerald-700 p-4 sm:p-5 text-white flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-100">TDDS Thepha • ระบบ อสม.ติดตามควบคุมโรค (3 ชม.ที่ 2)</div>
+          <h3 class="text-base sm:text-lg font-extrabold mt-0.5">📲 บันทึกผลสำรวจลูกน้ำและภาพถ่ายหน้างาน</h3>
+        </div>
+        <span class="text-[10px] bg-white/20 border border-white/30 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">🔒 PDPA Protected</span>
+      </div>
+
+      <!-- Step 1: Passcode Gate -->
+      <div id="osmPublicPasscodeGate" class="p-6 space-y-4 text-center">
+        <div class="text-4xl">🔐</div>
+        <h4 class="text-base font-bold text-slate-900">กรุณากรอกรหัสเปิดดู 4 หลัก</h4>
+        <p class="text-xs text-slate-500 max-w-sm mx-auto">เพื่อคุ้มครองข้อมูลส่วนบุคคล (PDPA) กรุณากรอกรหัส 4 หลักที่ได้รับจากเจ้าหน้าที่ รพ.สต./PCU เพื่อเข้าบันทึกข้อมูล</p>
+        <div class="max-w-xs mx-auto space-y-3">
+          <input type="password" id="osmPublicPasscodeInput" inputmode="numeric" maxlength="4" placeholder="● ● ● ●" class="w-full px-4 py-3 text-center tracking-[0.7em] text-lg font-extrabold bg-slate-50 border border-slate-300 rounded-2xl outline-none focus:border-teal-500">
+          <button type="button" onclick="verifyOsmPublicPasscode()" class="w-full bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold py-3 rounded-2xl shadow-md transition">🔓 ยืนยันรหัส 4 หลัก</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Expired / Already Submitted Message -->
+      <div id="osmPublicClosedBox" class="hidden p-8 text-center space-y-3">
+        <div class="text-5xl" id="osmPublicClosedIcon">✅</div>
+        <h4 class="text-lg font-extrabold text-slate-900" id="osmPublicClosedTitle">ส่งข้อมูลเรียบร้อยแล้ว</h4>
+        <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed" id="osmPublicClosedDesc">ขอบคุณ อสม. ที่ร่วมดำเนินการควบคุมโรค เจ้าหน้าที่ รพ.สต. จะตรวจสอบข้อมูลและกดยืนยันเพื่อแจ้งเตือน 3 ชม.ที่ 2 ต่อไป</p>
+      </div>
+
+      <!-- Step 3: OSM Survey Form -->
+      <form id="osmPublicSurveyForm" onsubmit="handleOsmPublicSubmit(event)" class="hidden p-4 sm:p-6 space-y-4 text-xs">
+        <div id="osmPublicPatientCard" class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">วัน-เวลาที่ออกควบคุมโรค *</label>
+            <input type="datetime-local" id="osm_pub_datetime" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ขณะป่วยพักอาศัยตามภูมิลำเนา</label>
+            <select id="osm_pub_stay_domicile" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+              <option value="ใช่">ใช่ (พักอยู่บ้านตามภูมิลำเนา)</option>
+              <option value="ไม่ใช่">ไม่ใช่ (พักอาศัยที่อื่น)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ผู้ป่วยในบ้าน (14 วัน)</label>
+            <select id="osm_pub_hh_sick" class="w-full p-2 bg-white border border-slate-200 rounded-xl">
+              <option value="ไม่มี">ไม่มี</option><option value="มี">มี</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ที่ทำงาน/รร. (14 วัน)</label>
+            <select id="osm_pub_wp_sick" class="w-full p-2 bg-white border border-slate-200 rounded-xl">
+              <option value="ไม่มี">ไม่มี</option><option value="มี">มี</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">เพื่อนบ้าน 100 ม. (14 วัน)</label>
+            <select id="osm_pub_nb_sick" class="w-full p-2 bg-white border border-slate-200 rounded-xl">
+              <option value="ไม่มี">ไม่มี</option><option value="มี">มี</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- สำรวจลูกน้ำบ้านผู้ป่วย -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+          <div class="font-bold text-amber-900 flex items-center justify-between">
+            <span>🦟 สำรวจลูกน้ำยุงลาย "บ้านผู้ป่วย"</span>
+            <span class="bg-white px-2 py-0.5 rounded-lg border border-amber-300 text-amber-800">CI บ้าน: <b id="osm_pub_ci_pt">0.00%</b></span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">ในบ้าน (ทั้งหมด)</label><input type="number" min="0" value="0" id="osm_pub_pt_in_tot" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">ในบ้าน (พบลูกน้ำ)</label><input type="number" min="0" value="0" id="osm_pub_pt_in_pos" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">นอกบ้าน (ทั้งหมด)</label><input type="number" min="0" value="0" id="osm_pub_pt_out_tot" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">นอกบ้าน (พบลูกน้ำ)</label><input type="number" min="0" value="0" id="osm_pub_pt_out_pos" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          </div>
+        </div>
+
+        <!-- สำรวจลูกน้ำรัศมี 100 เมตร -->
+        <div class="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+          <div class="font-bold text-teal-900 flex flex-wrap items-center justify-between gap-2">
+            <span>🏘️ สำรวจลูกน้ำ "รัศมี 100 เมตร"</span>
+            <span class="flex gap-1.5">
+              <span class="bg-white px-2 py-0.5 rounded-lg border border-teal-300 text-teal-800">CI 100ม.: <b id="osm_pub_ci_100">0.00%</b></span>
+              <span class="bg-white px-2 py-0.5 rounded-lg border border-teal-300 text-teal-800">HI: <b id="osm_pub_hi_100">0.00%</b></span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">หลังคาเรือน (สำรวจ)</label><input type="number" min="0" value="0" id="osm_pub_rad_houses" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">หลังคาเรือน (พบลูกน้ำ)</label><input type="number" min="0" value="0" id="osm_pub_rad_pos_houses" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">ในบ้าน 100ม. (ทั้งหมด)</label><input type="number" min="0" value="0" id="osm_pub_rad_in_tot" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">ในบ้าน 100ม. (พบลูกน้ำ)</label><input type="number" min="0" value="0" id="osm_pub_rad_in_pos" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">นอกบ้าน 100ม. (ทั้งหมด)</label><input type="number" min="0" value="0" id="osm_pub_rad_out_tot" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+            <div><label class="block text-[10px] text-slate-600 mb-0.5">นอกบ้าน 100ม. (พบลูกน้ำ)</label><input type="number" min="0" value="0" id="osm_pub_rad_out_pos" oninput="recalcOsmPublicIndices()" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          </div>
+        </div>
+
+        <!-- แนบรูปภาพถ่ายหน้างาน (บีบอัดอัตโนมัติ) -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="font-bold text-slate-800">📷 ภาพถ่ายการควบคุมโรคหน้างาน (ในบ้าน 2 ภาพ / นอกบ้าน 2 ภาพ)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="osmPubPhotoGrid"></div>
+        </div>
+
+        <!-- ชื่อ อสม. ผู้บันทึก -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ชื่อ-สกุล อสม. ผู้บันทึก *</label>
+            <input type="text" id="osm_pub_name" required placeholder="ระบุชื่อ-สกุล อสม." class="w-full p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ตำแหน่ง / เบอร์โทรติดต่อ</label>
+            <input type="text" id="osm_pub_position" value="อสม." placeholder="อสม. / เบอร์โทร" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg transition active:scale-95">
+          📤 ส่งรายงานให้เจ้าหน้าที่ตรวจสอบ (ยังไม่แจ้ง Telegram จนกว่า จนท. ยืนยัน)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- OSM FOLLOW-UP EXPORT & REVIEW SCRIPT                          -->
+  <!-- ============================================================== -->
+  <script>
+    let osmFollowupTasksData = [];
+    let _currentOsmPublicTask = null;
+    let _osmPubPhotos = [null, null, null, null]; // [in1, in2, out1, out2]
+
+    function maskPatientNameForOsm(fullName) {
+      const s = normalizeThaiStr(fullName || '').trim();
+      if (!s) return '***';
+      const parts = s.split(/\s+/);
+      return parts.map((part, idx) => {
+        if (idx === 0 && /^(นาย|นางสาว|น\.ส\.|นาง|ด\.ช\.|ด\.ญ\.)$/.test(part)) return part;
+        if (part.length <= 2) return part[0] + '*';
+        return part.slice(0, 2) + '***';
+      }).join(' ');
+    }
+
+    function generateOsmToken() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'OSM-';
+      for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function generateOsmPasscode4() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function buildOsmShareUrl(token) {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?osm_token=${encodeURIComponent(token)}`;
+    }
+
+    async function fetchOsmFollowupTasksFromSupabase(silent = true) {
+      const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+      if (!cfg || !cfg.url || !cfg.key) return;
+      try {
+        const res = await fetchWithTimeout(`${cfg.url}/rest/v1/osm_followup_tasks?select=*&order=created_at.desc&limit=500`, {
+          headers: buildSupabaseHeaders(cfg.key)
+        }, 10000);
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          osmFollowupTasksData = rows;
+          renderOsmFollowupView();
+        }
+      } catch (e) {
+        if (!silent) console.warn('[TDDS] fetchOsmFollowupTasks error:', e);
+      }
+    }
+
+    function renderOsmFollowupView() {
+      // Populate patient select (เคสยืนยันพื้นที่แล้วในเขตรับผิดชอบ)
+      const sel = document.getElementById('osmTaskPatientSelect');
+      if (sel && typeof getFilteredPatientsForUser === 'function') {
+        const prev = sel.value;
+        const candidates = getFilteredPatientsForUser()
+          .filter(p => !isRuleOutCase(p) && isLocalConfirmedForControl(p))
+          .sort((a, b) => new Date(b.notifiedDatetime || b.illnessDate || 0) - new Date(a.notifiedDatetime || a.illnessDate || 0));
+        sel.innerHTML = '<option value="">-- เลือกผู้ป่วย (ยืนยันพื้นที่แล้ว) --</option>' +
+          candidates.slice(0, 100).map(p => `<option value="${p.id}">${p.fullName} (${p.patientCode || '-'} • ม.${p.villageNo || '-'} ต.${p.subdistrict || '-'})</option>`).join('');
+        if (prev) sel.value = prev;
+      }
+
+      // Filter scoped tasks by user
+      let scopedTasks = [...(osmFollowupTasksData || [])];
+      if (currentUser && currentUser.role !== 'admin') {
+        const uHcode = String(currentUser.hcode || getHCodeByName(currentUser.unit) || '').trim();
+        const uUnit = normalizeThaiStr(currentUser.unit || '');
+        if (uUnit !== 'สสอ.เทพา' && uUnit !== 'รพ.เทพา') {
+          scopedTasks = scopedTasks.filter(t => (uHcode && t.hcode === uHcode) || normalizeThaiStr(t.health_center || '') === uUnit);
+        }
+      }
+
+      const cntPending = scopedTasks.filter(t => t.status === 'pending_osm').length;
+      const cntSubmitted = scopedTasks.filter(t => t.status === 'submitted_by_osm').length;
+      const cntVerified = scopedTasks.filter(t => t.status === 'verified').length;
+
+      const elP = document.getElementById('osmStatPending');
+      const elS = document.getElementById('osmStatSubmitted');
+      const elV = document.getElementById('osmStatVerified');
+      if (elP) elP.innerText = cntPending;
+      if (elS) elS.innerText = cntSubmitted;
+      if (elV) elV.innerText = cntVerified;
+
+      const sideBadge = document.getElementById('osmFollowupPendingBadge');
+      if (sideBadge) {
+        if (cntSubmitted > 0) {
+          sideBadge.innerText = cntSubmitted;
+          sideBadge.classList.remove('hidden');
+        } else {
+          sideBadge.classList.add('hidden');
+        }
+      }
+
+      const tbody = document.getElementById('osmFollowupTbody');
+      if (!tbody) return;
+      const filterVal = document.getElementById('osmTaskStatusFilter')?.value || 'all';
+      const list = filterVal === 'all' ? scopedTasks : scopedTasks.filter(t => t.status === filterVal);
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ยังไม่มีรายการส่งออกให้ อสม.ติดตาม</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(t => {
+        const url = buildOsmShareUrl(t.token);
+        const rep = t.osm_report_data || null;
+        let statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">⏳ รอ อสม.บันทึก</span>';
+        if (t.status === 'submitted_by_osm') {
+          statusHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-300 animate-pulse">📝 อสม.ส่งแล้ว (รอ จนท.ตรวจสอบ)</span>';
+        } else if (t.status === 'verified') {
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">✅ ยืนยันแล้ว (${t.verified_by || '-'})</span>`;
+        }
+
+        const repSummary = rep
+          ? `<div class="text-[11px] space-y-0.5">
+               <div><b>CI บ้าน:</b> ${Number(rep.ciPatient || 0).toFixed(2)}% | <b>CI 100ม.:</b> ${Number(rep.ci100m || 0).toFixed(2)}% | <b>HI:</b> ${Number(rep.hi100m || 0).toFixed(2)}%</div>
+               <div class="text-[10px] text-slate-500">ผู้บันทึก: ${rep.controllerName || '-'} • รูปถ่าย ${((rep.indoorPhotos || []).filter(Boolean).length + (rep.outdoorPhotos || []).filter(Boolean).length)} ภาพ</div>
+             </div>`
+          : '<span class="text-slate-400 text-[11px]">รอข้อมูลจาก อสม.</span>';
+
+        const actionBtns = t.status === 'submitted_by_osm'
+          ? `<button type="button" onclick="reviewAndVerifyOsmTask('${t.id}')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold shadow-xs transition">🔍 ตรวจสอบ &amp; ยืนยัน (3 ชม.ที่ 2)</button>`
+          : (t.status === 'pending_osm'
+              ? `<button type="button" onclick="copyOsmTaskLink('${t.token}', '${t.passcode || ''}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold transition">📋 คัดลอกลิงก์ + รหัส</button>`
+              : `<span class="text-[10px] text-emerald-700 font-semibold">แจ้งเตือน 3 ชม.แล้ว</span>`);
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <div class="font-bold text-slate-900">${t.patient_full_name} <span class="text-[10px] font-mono text-teal-700">(${t.patient_code || '-'})</span></div>
+              <div class="text-[11px] text-slate-500">บ้านเลขที่ ${t.address_no || '-'} ม.${t.village_no || '-'} ต.${t.subdistrict || '-'}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-slate-800">${t.assigned_osm_name || 'อสม.ในพื้นที่'}</div>
+              <div class="text-[10px] font-mono text-slate-500">รหัสเปิดดู: <b class="text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">${t.passcode || '-'}</b></div>
+            </td>
+            <td class="px-4 py-3">${statusHtml}</td>
+            <td class="px-4 py-3">${repSummary}</td>
+            <td class="px-4 py-3 text-center">${actionBtns}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function createOsmFollowupTask() {
+      const pid = document.getElementById('osmTaskPatientSelect')?.value;
+      if (!pid) {
+        Swal.fire({ icon: 'warning', title: 'กรุณาเลือกผู้ป่วยก่อนสร้างลิงก์' });
+        return;
+      }
+      const p = patientsData.find(x => x.id === pid);
+      if (!p) return;
+      const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+      if (!cfg || !cfg.url || !cfg.key) {
+        Swal.fire({ icon: 'error', title: 'ไม่พบการตั้งค่า Supabase' });
+        return;
+      }
+
+      const token = generateOsmToken();
+      const passcode = generateOsmPasscode4();
+      const osmName = (document.getElementById('osmTaskOsmName')?.value || '').trim() || 'อสม.ในพื้นที่';
+      const note = (document.getElementById('osmTaskNote')?.value || '').trim();
+
+      const payload = {
+        token,
+        passcode,
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        patient_id: p.supabaseId || null,
+        patient_code: p.patientCode || null,
+        patient_full_name: p.fullName || '-',
+        hcode: p.hcode || getHCodeByName(p.healthCenter) || null,
+        health_center: p.healthCenter || null,
+        subdistrict: p.subdistrict || null,
+        village_no: p.villageNo ? String(p.villageNo) : null,
+        address_no: p.addressNo || null,
+        latitude: p.lat != null ? Number(p.lat) : null,
+        longitude: p.lng != null ? Number(p.lng) : null,
+        assigned_osm_name: osmName,
+        assigned_by: currentUser ? currentUser.fullName : 'เจ้าหน้าที่',
+        note: note || null,
+        status: 'pending_osm'
+      };
+
+      showLoading('กำลังสร้างลิงก์ส่งออกให้ อสม. ...');
+      try {
+        const res = await fetch(`${cfg.url}/rest/v1/osm_followup_tasks`, {
+          method: 'POST',
+          headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+          body: JSON.stringify(payload)
+        });
+        hideLoading();
+        if (!res.ok) {
+          const errTxt = await res.text();
+          Swal.fire({
+            icon: 'error',
+            title: 'ไม่สามารถสร้างลิงก์ได้',
+            html: res.status === 404
+              ? 'กรุณานำไฟล์ <code>setup_osm_follow_up_system.sql</code> ไปรันใน Supabase SQL Editor ก่อนใช้งานครับ'
+              : errTxt
+          });
+          return;
+        }
+        const rows = await res.json();
+        const created = Array.isArray(rows) && rows[0] ? rows[0] : payload;
+        osmFollowupTasksData.unshift(created);
+        renderOsmFollowupView();
+        addAuditLog('EXPORT_OSM_LINK', `สร้างลิงก์ส่งออกให้ อสม.ติดตาม: ${p.fullName} (Token: ${token})`);
+
+        const shareUrl = buildOsmShareUrl(token);
+        const shareText = `📲 แบบสำรวจควบคุมโรค 3 ชม. (สำหรับ อสม.)\nบ้านเลขที่ ${p.addressNo || '-'} ม.${p.villageNo || '-'} ต.${p.subdistrict || '-'}\n🔗 ลิงก์บันทึกข้อมูล (อายุ 24 ชม.): ${shareUrl}\n🔐 รหัสเปิดดู 4 หลัก: ${passcode}`;
+        Swal.fire({
+          icon: 'success',
+          title: 'สร้างลิงก์ให้ อสม. สำเร็จ!',
+          html: `
+            <div class="text-left text-xs space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+              <div><b>ผู้ป่วย:</b> ${p.fullName} (ม.${p.villageNo || '-'} ต.${p.subdistrict || '-'})</div>
+              <div><b>รหัสเปิดดู 4 หลัก (PDPA):</b> <span class="font-mono text-base font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">${passcode}</span></div>
+              <div class="text-[11px] break-all font-mono bg-white p-2 rounded-lg border border-slate-200 text-teal-800">${shareUrl}</div>
+              <div class="text-[10px] text-slate-500">⏳ ลิงก์หมดอายุอัตโนมัติใน 24 ชม. และจะปิดทันทีหลัง อสม. กดส่งข้อมูล</div>
+            </div>
+          `,
+          showCancelButton: true,
+          confirmButtonText: '📋 คัดลอกข้อความส่ง LINE/แชท',
+          cancelButtonText: 'ปิด',
+          confirmButtonColor: '#0284c7'
+        }).then((r) => {
+          if (r.isConfirmed) {
+            navigator.clipboard?.writeText(shareText);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'คัดลอกลิงก์และรหัส 4 หลักแล้ว!', timer: 2000, showConfirmButton: false });
+          }
+        });
+      } catch (err) {
+        hideLoading();
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
+      }
+    }
+
+    function copyOsmTaskLink(token, passcode) {
+      const shareUrl = buildOsmShareUrl(token);
+      const txt = `📲 แบบสำรวจควบคุมโรค 3 ชม. (สำหรับ อสม.)\n🔗 ลิงก์: ${shareUrl}\n🔐 รหัสเปิดดู 4 หลัก: ${passcode}`;
+      navigator.clipboard?.writeText(txt);
+      Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'คัดลอกลิงก์และรหัส 4 หลักแล้ว!', timer: 2000, showConfirmButton: false });
+    }
+
+    function reviewAndVerifyOsmTask(taskId) {
+      const task = osmFollowupTasksData.find(t => String(t.id) === String(taskId));
+      if (!task) return;
+      const p = patientsData.find(x => (task.patient_id && x.supabaseId === task.patient_id) || (task.patient_code && x.patientCode === task.patient_code));
+      if (!p) {
+        Swal.fire({ icon: 'warning', title: 'ไม่พบข้อมูลผู้ป่วยในรายการปัจจุบัน', text: 'กรุณากดปุ่มอัปเดตข้อมูลก่อน แล้วลองใหม่อีกครั้ง' });
+        return;
+      }
+      openDiseaseControlModal(p.id, task);
+    }
+
+    async function markOsmTaskVerified(taskId) {
+      const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+      if (!cfg || !cfg.url || !cfg.key) return;
+      try {
+        const verifiedBy = currentUser ? currentUser.fullName : 'เจ้าหน้าที่';
+        const verifiedAt = new Date().toISOString();
+        const res = await fetch(`${cfg.url}/rest/v1/osm_followup_tasks?id=eq.${encodeURIComponent(taskId)}`, {
+          method: 'PATCH',
+          headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ status: 'verified', verified_by: verifiedBy, verified_at: verifiedAt, updated_at: verifiedAt })
+        });
+        if (res.ok) {
+          const idx = osmFollowupTasksData.findIndex(t => String(t.id) === String(taskId));
+          if (idx >= 0) {
+            osmFollowupTasksData[idx].status = 'verified';
+            osmFollowupTasksData[idx].verified_by = verifiedBy;
+            osmFollowupTasksData[idx].verified_at = verifiedAt;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // ---- PUBLIC OSM FORM HANDLERS (ไม่ต้องล็อกอิน) ----
+    function renderOsmPubPhotoGrid() {
+      const grid = document.getElementById('osmPubPhotoGrid');
+      if (!grid) return;
+      const labels = ['ในบ้าน #1', 'ในบ้าน #2', 'นอกบ้าน #1', 'นอกบ้าน #2'];
+      grid.innerHTML = [0, 1, 2, 3].map(idx => {
+        const img = _osmPubPhotos[idx];
+        return `
+          <div class="border border-dashed border-slate-300 rounded-xl p-2 bg-white text-center space-y-1">
+            <div class="text-[10px] font-semibold text-slate-600">${labels[idx]}</div>
+            ${img ? `<img src="${img}" class="w-full h-20 object-cover rounded-lg border border-slate-200">` : '<div class="h-20 flex items-center justify-center text-slate-300 text-2xl">📷</div>'}
+            <label class="inline-block cursor-pointer px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[10px] border border-teal-200">
+              ${img ? 'เปลี่ยนรูป' : '+ เลือกรูป'}
+              <input type="file" accept="image/*" class="hidden" onchange="handleOsmPubPhotoChange(event, ${idx})">
+            </label>
+          </div>`;
+      }).join('');
+    }
+
+    async function handleOsmPubPhotoChange(e, idx) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        _osmPubPhotos[idx] = await compressImageToDataUrl(file, 640, 0.65);
+        renderOsmPubPhotoGrid();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สามารถอ่านรูปภาพได้' });
+      }
+    }
+
+    function recalcOsmPublicIndices() {
+      const n = (id) => Math.max(0, parseInt(document.getElementById(id)?.value || '0', 10) || 0);
+      const ptTot = n('osm_pub_pt_in_tot') + n('osm_pub_pt_out_tot');
+      const ptPos = n('osm_pub_pt_in_pos') + n('osm_pub_pt_out_pos');
+      const ciPt = ptTot > 0 ? ((ptPos / ptTot) * 100) : 0;
+
+      const radTot = n('osm_pub_rad_in_tot') + n('osm_pub_rad_out_tot');
+      const radPos = n('osm_pub_rad_in_pos') + n('osm_pub_rad_out_pos');
+      const ci100 = radTot > 0 ? ((radPos / radTot) * 100) : 0;
+
+      const hTot = n('osm_pub_rad_houses');
+      const hPos = n('osm_pub_rad_pos_houses');
+      const hi100 = hTot > 0 ? ((hPos / hTot) * 100) : 0;
+
+      document.getElementById('osm_pub_ci_pt').innerText = `${ciPt.toFixed(2)}%`;
+      document.getElementById('osm_pub_ci_100').innerText = `${ci100.toFixed(2)}%`;
+      document.getElementById('osm_pub_hi_100').innerText = `${hi100.toFixed(2)}%`;
+      return { ciPatient: Number(ciPt.toFixed(2)), ci100m: Number(ci100.toFixed(2)), hi100m: Number(hi100.toFixed(2)) };
+    }
+
+    async function checkAndOpenOsmPublicToken() {
+      const params = new URLSearchParams(window.location.search);
+      const token = (params.get('osm_token') || '').trim();
+      if (!token) return;
+
+      const modal = document.getElementById('osmPublicFollowupModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+      if (!cfg || !cfg.url || !cfg.key) return;
+      try {
+        const res = await fetch(`${cfg.url}/rest/v1/osm_followup_tasks?token=eq.${encodeURIComponent(token)}&limit=1`, {
+          headers: buildSupabaseHeaders(cfg.key)
+        });
+        const rows = await res.json();
+        const task = Array.isArray(rows) && rows[0] ? rows[0] : null;
+        if (!task) {
+          document.getElementById('osmPublicPasscodeGate').classList.add('hidden');
+          document.getElementById('osmPublicClosedBox').classList.remove('hidden');
+          document.getElementById('osmPublicClosedIcon').innerText = '❌';
+          document.getElementById('osmPublicClosedTitle').innerText = 'ไม่พบลิงก์งานนี้';
+          document.getElementById('osmPublicClosedDesc').innerText = 'ลิงก์อาจไม่ถูกต้องหรือถูกลบแล้ว กรุณาติดต่อเจ้าหน้าที่ รพ.สต.';
+          return;
+        }
+        if (task.status !== 'pending_osm') {
+          document.getElementById('osmPublicPasscodeGate').classList.add('hidden');
+          document.getElementById('osmPublicClosedBox').classList.remove('hidden');
+          document.getElementById('osmPublicClosedIcon').innerText = '✅';
+          document.getElementById('osmPublicClosedTitle').innerText = 'ลิงก์นี้ถูกส่งข้อมูลแล้ว (ปิดเพื่อความปลอดภัย PDPA)';
+          document.getElementById('osmPublicClosedDesc').innerText = 'ข้อมูลถูกส่งถึงเจ้าหน้าที่ รพ.สต. เรียบร้อยแล้ว หากต้องการแก้ไขกรุณาติดต่อเจ้าหน้าที่โดยตรง';
+          return;
+        }
+        if (task.expires_at && new Date(task.expires_at).getTime() < Date.now()) {
+          document.getElementById('osmPublicPasscodeGate').classList.add('hidden');
+          document.getElementById('osmPublicClosedBox').classList.remove('hidden');
+          document.getElementById('osmPublicClosedIcon').innerText = '⏰';
+          document.getElementById('osmPublicClosedTitle').innerText = 'ลิงก์หมดอายุแล้ว (เกิน 24 ชั่วโมง)';
+          document.getElementById('osmPublicClosedDesc').innerText = 'เพื่อความปลอดภัยตาม PDPA กรุณาขอให้เจ้าหน้าที่ รพ.สต. สร้างลิงก์ใหม่';
+          return;
+        }
+        _currentOsmPublicTask = task;
+      } catch (e) {}
+    }
+
+    function verifyOsmPublicPasscode() {
+      if (!_currentOsmPublicTask) return;
+      const input = (document.getElementById('osmPublicPasscodeInput')?.value || '').trim();
+      if (!input || input !== String(_currentOsmPublicTask.passcode || '').trim()) {
+        Swal.fire({ icon: 'error', title: 'รหัส 4 หลักไม่ถูกต้อง', text: 'กรุณาตรวจสอบรหัสเปิดดูที่ได้รับจากเจ้าหน้าที่' });
+        return;
+      }
+      document.getElementById('osmPublicPasscodeGate').classList.add('hidden');
+      const form = document.getElementById('osmPublicSurveyForm');
+      form.classList.remove('hidden');
+
+      const t = _currentOsmPublicTask;
+      const maskedName = maskPatientNameForOsm(t.patient_full_name);
+      const mapLink = (t.latitude && t.longitude)
+        ? `<a href="https://maps.google.com/?q=${t.latitude},${t.longitude}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold text-[10px]">📍 เปิดแผนที่นำทาง Google Maps ↗</a>`
+        : '';
+
+      document.getElementById('osmPublicPatientCard').innerHTML = `
+        <div class="font-bold text-sky-950 text-sm">🏠 บ้านเป้าหมาย: ${maskedName} (PDPA Masked)</div>
+        <div class="text-xs text-slate-700">ที่อยู่: บ้านเลขที่ <b>${t.address_no || '-'}</b> หมู่ที่ <b>${t.village_no || '-'}</b> ตำบล<b>${t.subdistrict || '-'}</b> (${t.health_center || '-'})</div>
+        ${t.note ? `<div class="text-[11px] text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-200">📌 หมายเหตุจาก จนท.: ${t.note}</div>` : ''}
+        <div class="pt-1">${mapLink}</div>
+      `;
+      document.getElementById('osm_pub_datetime').value = toLocalDatetimeInput(new Date());
+      if (t.assigned_osm_name && t.assigned_osm_name !== 'อสม.ในพื้นที่') {
+        document.getElementById('osm_pub_name').value = t.assigned_osm_name;
+      }
+      _osmPubPhotos = [null, null, null, null];
+      renderOsmPubPhotoGrid();
+      recalcOsmPublicIndices();
+    }
+
+    async function handleOsmPublicSubmit(e) {
+      e.preventDefault();
+      if (!_currentOsmPublicTask) return;
+      const cfg = typeof getSupabasePersonConfig === 'function' ? getSupabasePersonConfig() : null;
+      if (!cfg || !cfg.url || !cfg.key) return;
+
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const num = (id) => Math.max(0, parseInt(document.getElementById(id)?.value || '0', 10) || 0);
+      const indices = recalcOsmPublicIndices();
+
+      const reportPayload = {
+        controlDatetime: val('osm_pub_datetime') || new Date().toISOString(),
+        stayDomicile: val('osm_pub_stay_domicile') || 'ใช่',
+        householdSick14d: val('osm_pub_hh_sick') || 'ไม่มี',
+        workplaceSick14d: val('osm_pub_wp_sick') || 'ไม่มี',
+        neighborSick14d: val('osm_pub_nb_sick') || 'ไม่มี',
+        patientIndoorContainers: num('osm_pub_pt_in_tot'),
+        patientIndoorLarvae: num('osm_pub_pt_in_pos'),
+        patientOutdoorContainers: num('osm_pub_pt_out_tot'),
+        patientOutdoorLarvae: num('osm_pub_pt_out_pos'),
+        ciPatient: indices.ciPatient,
+        radiusTotalHouses: num('osm_pub_rad_houses'),
+        radiusPositiveHouses: num('osm_pub_rad_pos_houses'),
+        radiusIndoorContainers: num('osm_pub_rad_in_tot'),
+        radiusIndoorLarvae: num('osm_pub_rad_in_pos'),
+        radiusOutdoorContainers: num('osm_pub_rad_out_tot'),
+        radiusOutdoorLarvae: num('osm_pub_rad_out_pos'),
+        ci100m: indices.ci100m,
+        hi100m: indices.hi100m,
+        indoorPhotos: [_osmPubPhotos[0], _osmPubPhotos[1], null, null],
+        outdoorPhotos: [_osmPubPhotos[2], _osmPubPhotos[3], null, null],
+        controllerName: val('osm_pub_name'),
+        controllerPosition: val('osm_pub_position') || 'อสม.',
+        submittedAt: new Date().toISOString()
+      };
+
+      showLoading('กำลังส่งรายงานให้เจ้าหน้าที่ รพ.สต. ตรวจสอบ...');
+      try {
+        const res = await fetch(`${cfg.url}/rest/v1/osm_followup_tasks?token=eq.${encodeURIComponent(_currentOsmPublicTask.token)}`, {
+          method: 'PATCH',
+          headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            status: 'submitted_by_osm',
+            osm_report_data: reportPayload,
+            submitted_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+        });
+        hideLoading();
+        if (!res.ok) {
+          Swal.fire({ icon: 'error', title: 'ส่งข้อมูลไม่สำเร็จ', text: 'กรุณาลองใหม่อีกครั้ง' });
+          return;
+        }
+        document.getElementById('osmPublicSurveyForm').classList.add('hidden');
+        document.getElementById('osmPublicClosedBox').classList.remove('hidden');
+        document.getElementById('osmPublicClosedIcon').innerText = '✅';
+        document.getElementById('osmPublicClosedTitle').innerText = 'ส่งรายงานให้เจ้าหน้าที่ตรวจสอบเรียบร้อย!';
+        document.getElementById('osmPublicClosedDesc').innerText = 'เจ้าหน้าที่ รพ.สต. จะตรวจสอบข้อมูลและกดยืนยันเพื่อแจ้งเตือนควบคุมโรค 3 ชม.ที่ 2 ต่อไป';
+      } catch (err) {
+        hideLoading();
+        Swal.fire({ icon: 'error', title: 'ส่งข้อมูลไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    window.addEventListener('load', () => {
+      checkAndOpenOsmPublicToken();
+      if (typeof fetchOsmFollowupTasksFromSupabase === 'function') {
+        setTimeout(() => fetchOsmFollowupTasksFromSupabase(true), 2200);
+      }
+    });
   </script>
 </body>
 </html>
