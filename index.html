@@ -8,7 +8,7 @@
   <!-- PWA - Progressive Web App Support                           -->
   <!-- ============================================================ -->
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#26A69A">
+  <meta name="theme-color" content="#007A3D">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -55,16 +55,39 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Kanit', 'sans-serif'],
+            sans: ['Sarabun', 'Kanit', 'sans-serif'],
+            heading: ['Kanit', 'Sarabun', 'sans-serif'],
           },
           colors: {
+            // MOPH Green palette (แทนที่โทน teal เดิมทั้งระบบ ให้เป็นสีเขียวกระทรวงสาธารณสุข)
+            teal: {
+              50: '#ECF7F0',
+              100: '#D3EDDC',
+              200: '#A8DBBA',
+              300: '#74C493',
+              400: '#3FA86C',
+              500: '#12904F',
+              600: '#007A3D',
+              700: '#006633',
+              800: '#00532A',
+              900: '#003D1F',
+              950: '#002613',
+            },
+            moph: {
+              green: '#007A3D',
+              dark: '#00532A',
+              deep: '#0B3B24',
+              light: '#ECF7F0',
+              gold: '#C9A227',
+              goldLight: '#F6EDCF',
+            },
             theme: {
-              teal: '#26A69A',
+              teal: '#007A3D',
               lightGreen: '#AED581',
               yellow: '#FFCA28',
               orange: '#FF8A65',
               red: '#EF5350',
-              purple: '#4A2C6D',
+              purple: '#0B3B24',
               darkRed: '#D32F2F',
               darkOrange: '#F57C00',
               gold: '#FBC02D',
@@ -78,7 +101,17 @@
 
   <style>
     body {
-      font-family: 'Kanit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      font-family: 'Sarabun', 'Kanit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      font-size: 15px;
+      background-color: #F4F7F5 !important;
+      background-image:
+        radial-gradient(circle at 0% 0%, rgba(0, 122, 61, 0.05) 0, transparent 38%),
+        radial-gradient(circle at 100% 100%, rgba(201, 162, 39, 0.05) 0, transparent 40%);
+      background-attachment: fixed;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Kanit', 'Sarabun', sans-serif;
+      letter-spacing: -0.005em;
     }
     button, input, select, textarea {
       font-family: inherit;
@@ -113,10 +146,10 @@
 
     /* Button Toggles */
     .btn-toggle-active {
-      background-color: #26A69A !important;
+      background-color: #007A3D !important;
       color: #ffffff !important;
-      border-color: #26A69A !important;
-      box-shadow: 0 4px 6px -1px rgba(38, 166, 154, 0.3) !important;
+      border-color: #007A3D !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 122, 61, 0.3) !important;
     }
 
     .btn-toggle-danger-active {
@@ -134,10 +167,10 @@
     }
 
     .btn-toggle-neutral-active {
-      background-color: #4A2C6D !important;
+      background-color: #0B3B24 !important;
       color: #ffffff !important;
-      border-color: #4A2C6D !important;
-      box-shadow: 0 4px 6px -1px rgba(74, 44, 109, 0.3) !important;
+      border-color: #0B3B24 !important;
+      box-shadow: 0 4px 6px -1px rgba(11, 59, 36, 0.3) !important;
     }
 
     .btn-toggle-success-active {
@@ -160,9 +193,172 @@
 
     /* SweetAlert2 Kanit Override */
     .swal2-popup {
-      font-family: 'Kanit', sans-serif !important;
+      font-family: 'Sarabun', 'Kanit', sans-serif !important;
       border-radius: 1rem !important;
+      border-top: 5px solid #007A3D !important;
     }
+    .swal2-title { font-family: 'Kanit', sans-serif !important; color: #0B3B24 !important; }
+    .swal2-styled.swal2-confirm { background-color: #007A3D !important; border-radius: 0.75rem !important; }
+    .swal2-styled.swal2-confirm:focus { box-shadow: 0 0 0 3px rgba(0, 122, 61, 0.35) !important; }
+
+    /* ================================================================= */
+    /* OFFICIAL MOPH THEME LAYER (ธีมทางการ สีเขียวกระทรวงสาธารณสุข)       */
+    /* ================================================================= */
+    :root {
+      --moph-green: #007A3D;
+      --moph-green-dark: #00532A;
+      --moph-deep: #0B3B24;
+      --moph-light: #ECF7F0;
+      --moph-gold: #C9A227;
+      --moph-gold-light: #F6EDCF;
+      --tdds-border: #DCE5DF;
+    }
+
+    ::selection { background: var(--moph-green); color: #fff; }
+
+    /* --- Header: แถบเขียว-ทองแบบหน่วยงานราชการ --- */
+    .tdds-gov-strip {
+      background: linear-gradient(90deg, var(--moph-deep) 0%, var(--moph-green-dark) 55%, var(--moph-green) 100%);
+      color: #E8F3EC;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+    }
+    .tdds-gov-strip .gold-dot { color: var(--moph-gold); }
+    header.tdds-official-header {
+      background: rgba(255, 255, 255, 0.97) !important;
+      border-bottom: 1px solid var(--tdds-border) !important;
+      box-shadow: 0 2px 10px rgba(11, 59, 36, 0.06) !important;
+    }
+    header.tdds-official-header::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: -3px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--moph-green) 0%, var(--moph-green) 70%, var(--moph-gold) 70%, var(--moph-gold) 100%);
+    }
+    .tdds-brand-emblem {
+      background: radial-gradient(circle at 30% 30%, #12904F 0%, var(--moph-green) 45%, var(--moph-deep) 100%) !important;
+      border: 2px solid var(--moph-gold);
+      box-shadow: 0 4px 12px rgba(0, 83, 42, 0.25) !important;
+      border-radius: 9999px !important;
+    }
+    .tdds-brand-title { font-family: 'Kanit', sans-serif; color: var(--moph-deep) !important; }
+
+    /* --- Sidebar --- */
+    #appSidebar {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F7FAF8 100%) !important;
+      border-right: 1px solid var(--tdds-border) !important;
+    }
+    #appSidebar .sidebar-menu-item {
+      position: relative;
+      border-radius: 0.75rem;
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 600;
+      color: #334155;
+    }
+    #appSidebar .sidebar-menu-item:hover {
+      background-color: var(--moph-light) !important;
+      color: var(--moph-green-dark) !important;
+    }
+    #appSidebar .sidebar-menu-item.bg-teal-50 {
+      background: linear-gradient(90deg, var(--moph-light) 0%, #FFFFFF 100%) !important;
+      color: var(--moph-green-dark) !important;
+      box-shadow: inset 0 0 0 1px #CFE6D7;
+    }
+    #appSidebar .sidebar-menu-item.bg-teal-50::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 18%; bottom: 18%;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: var(--moph-green);
+    }
+    #appSidebar p.uppercase {
+      color: var(--moph-green-dark) !important;
+      letter-spacing: 0.08em;
+      border-bottom: 1px dashed #CFE6D7;
+      padding-bottom: 6px;
+    }
+
+    /* --- Cards / Panels: ขอบเรียบ เงาบาง ดูเป็นทางการ --- */
+    main .bg-white.rounded-2xl,
+    main .bg-white.rounded-3xl {
+      border-color: var(--tdds-border) !important;
+      box-shadow: 0 1px 2px rgba(11, 59, 36, 0.04), 0 4px 14px rgba(11, 59, 36, 0.04) !important;
+    }
+    main section.view-panel > div:first-child.bg-white {
+      border-top: 4px solid var(--moph-green) !important;
+    }
+    main h2 {
+      color: var(--moph-deep);
+    }
+
+    /* --- Dashboard Hero Banner --- */
+    .tdds-hero-banner {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(120deg, var(--moph-deep) 0%, var(--moph-green-dark) 45%, var(--moph-green) 100%) !important;
+      border-bottom: 4px solid var(--moph-gold);
+      box-shadow: 0 10px 30px rgba(0, 83, 42, 0.18) !important;
+    }
+    .tdds-hero-banner::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.035) 0 2px, transparent 2px 14px);
+      pointer-events: none;
+    }
+    .tdds-hero-banner::after {
+      content: '';
+      position: absolute;
+      right: -60px; top: -60px;
+      width: 260px; height: 260px;
+      border-radius: 9999px;
+      border: 28px solid rgba(201, 162, 39, 0.16);
+      pointer-events: none;
+    }
+    .tdds-hero-banner > * { position: relative; z-index: 1; }
+
+    /* --- Tables: หัวตารางสีเขียวทางการ --- */
+    main table thead,
+    .fixed table thead {
+      background: linear-gradient(180deg, #F1F8F3 0%, #E6F2EA 100%) !important;
+      color: var(--moph-deep) !important;
+      border-bottom: 2px solid var(--moph-green) !important;
+    }
+    main table thead th { font-family: 'Kanit', sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+    main table tbody tr:nth-child(even) { background-color: #FAFCFB; }
+    main table tbody tr:hover { background-color: var(--moph-light) !important; }
+
+    /* --- Form controls --- */
+    input[type="text"], input[type="number"], input[type="password"], input[type="email"],
+    input[type="tel"], input[type="date"], input[type="datetime-local"], select, textarea {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--moph-green) !important;
+      box-shadow: 0 0 0 3px rgba(0, 122, 61, 0.14) !important;
+      outline: none !important;
+    }
+    label { color: #1E3A2B; }
+
+    /* --- Buttons --- */
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .bg-teal-600, .bg-emerald-600 { box-shadow: 0 2px 6px rgba(0, 83, 42, 0.18); }
+
+    /* --- Modal Headers (หัวฟอร์ม/โมดัลสีเขียวกระทรวงฯ) --- */
+    .modal-backdrop { background-color: rgba(11, 59, 36, 0.55) !important; }
+
+    /* --- Official Footer --- */
+    .tdds-official-footer {
+      background: linear-gradient(90deg, var(--moph-deep) 0%, var(--moph-green-dark) 100%);
+      color: #D7EADF;
+      border-top: 3px solid var(--moph-gold);
+    }
+    .tdds-official-footer strong { color: #FFFFFF; }
+
+    /* --- Leaflet popup ให้เข้าธีม --- */
+    .leaflet-popup-content-wrapper { border-radius: 14px !important; border-top: 4px solid var(--moph-green); }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-teal-500 selection:text-white">
@@ -173,8 +369,8 @@
   <div id="loadingOverlay" class="fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-sm flex flex-col items-center justify-center transition-all duration-200 opacity-0 pointer-events-none">
     <div class="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-3 border border-slate-100 max-w-xs text-center">
       <div class="relative w-14 h-14">
-        <div class="w-14 h-14 rounded-full border-4 border-slate-100 border-t-[#26A69A] animate-spin"></div>
-        <div class="absolute inset-0 flex items-center justify-center text-[#26A69A]">
+        <div class="w-14 h-14 rounded-full border-4 border-slate-100 border-t-[#007A3D] animate-spin"></div>
+        <div class="absolute inset-0 flex items-center justify-center text-[#007A3D]">
           <span class="text-2xl animate-pulse">🦟</span>
         </div>
       </div>
@@ -186,7 +382,20 @@
   <!-- ============================================================== -->
   <!-- TOPBAR / HEADER                                               -->
   <!-- ============================================================== -->
-  <header class="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-xs backdrop-blur-md bg-white/95">
+  <!-- Official Government Strip (แถบหน่วยงานราชการ) -->
+  <div class="tdds-gov-strip hidden sm:block">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-7 flex items-center justify-between">
+      <span class="flex items-center gap-2 font-semibold">
+        <span class="gold-dot">●</span>
+        <span>กระทรวงสาธารณสุข</span>
+        <span class="opacity-60">|</span>
+        <span>เครือข่ายสุขภาพอำเภอเทพา จังหวัดสงขลา</span>
+      </span>
+      <span class="opacity-90">ศูนย์ปฏิบัติการตอบโต้ภาวะฉุกเฉิน (EOC) • ระบบเฝ้าระวังโรคไข้เลือดออก</span>
+    </div>
+  </div>
+
+  <header class="tdds-official-header sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-xs backdrop-blur-md bg-white/95">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
         
@@ -199,12 +408,12 @@
 
           <!-- Logo & Platform Name -->
           <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#26A69A] to-[#AED581] flex items-center justify-center text-white shadow-md shadow-teal-500/20">
-              <span>🦟</span>
+            <div class="tdds-brand-emblem w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-md">
+              <span class="text-lg">🦟</span>
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">TDDS Thepha</span>
+                <span class="tdds-brand-title text-base sm:text-lg font-bold text-slate-900 tracking-tight">TDDS Thepha</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 hidden sm:inline-flex">ระบบเฝ้าระวังไข้เลือดออก</span>
               </div>
               <p class="text-xs text-slate-500 hidden sm:block">อำเภอเทพา จังหวัดสงขลา</p>
@@ -224,7 +433,7 @@
           
           <!-- Not Logged In: Login Button -->
           <div id="unauthHeaderActions" class="flex items-center gap-2">
-            <button onclick="openLoginModal()" class="flex items-center gap-2 bg-[#26A69A] hover:bg-[#00897B] text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-md shadow-teal-500/20 transition active:scale-95">
+            <button onclick="openLoginModal()" class="flex items-center gap-2 bg-[#007A3D] hover:bg-[#00532A] text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-md shadow-teal-500/20 transition active:scale-95">
               <span>🔑</span>
               <span>เข้าสู่ระบบ (Login)</span>
             </button>
@@ -235,9 +444,9 @@
             <div class="text-right hidden sm:block">
               <div class="flex items-center justify-end gap-1.5">
                 <span id="headerUserName" class="text-xs font-bold text-slate-800">เจ้าหน้าที่</span>
-                <span id="headerRoleBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-[#4A2C6D] border border-purple-200">Admin</span>
+                <span id="headerRoleBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-[#0B3B24] border border-purple-200">Admin</span>
               </div>
-              <div id="headerUserUnit" class="text-[11px] text-[#26A69A] font-medium">สสอ.เทพา</div>
+              <div id="headerUserUnit" class="text-[11px] text-[#007A3D] font-medium">สสอ.เทพา</div>
             </div>
 
             <!-- Offline Outbox Sync Badge (แสดงเมื่อมีคิวค้างส่ง) -->
@@ -283,7 +492,7 @@
         <!-- Sidebar User Card (if logged in) -->
         <div id="sidebarUserCard" class="hidden bg-gradient-to-br from-slate-50 to-teal-50/40 p-3.5 rounded-2xl border border-slate-200/80">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-[#4A2C6D] text-white flex items-center justify-center font-bold text-sm shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-[#0B3B24] text-white flex items-center justify-center font-bold text-sm shadow-sm">
               <span class="text-xl">👨‍⚕️</span>
             </div>
             <div class="min-w-0 flex-1">
@@ -377,7 +586,7 @@
 
         <!-- Admin Only Menu Section -->
         <div id="adminMenuSection" class="admin-only hidden space-y-1 pt-3 border-t border-slate-100">
-          <p class="text-[11px] font-bold text-[#4A2C6D] uppercase tracking-wider px-3 mb-2 flex items-center gap-1.5">
+          <p class="text-[11px] font-bold text-[#0B3B24] uppercase tracking-wider px-3 mb-2 flex items-center gap-1.5">
             <span>👑</span>
             <span>ผู้ดูแลระบบ (Admin)</span>
           </p>
@@ -458,7 +667,7 @@
       <section id="view-dashboard" class="view-panel space-y-6">
 
         <!-- Banner Greeting / Scope -->
-        <div class="bg-gradient-to-r from-teal-700 via-[#26A69A] to-[#4A2C6D] rounded-3xl p-5 sm:p-7 text-white shadow-lg shadow-teal-700/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="tdds-hero-banner bg-gradient-to-r from-teal-700 via-[#007A3D] to-[#0B3B24] rounded-3xl p-5 sm:p-7 text-white shadow-lg shadow-teal-700/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div class="inline-flex items-center gap-2 bg-white/20 text-teal-50 text-xs font-semibold px-3 py-1 rounded-full mb-3 backdrop-blur-xs">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -529,7 +738,7 @@
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden group hover:border-teal-400 transition">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-slate-500">ผู้ป่วยสะสม</span>
-              <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#26A69A] flex items-center justify-center text-sm">
+              <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#007A3D] flex items-center justify-center text-sm">
                 <span class="text-base">👥</span>
               </div>
             </div>
@@ -542,7 +751,7 @@
                 <span>🔵 นอกพื้นที่</span> <span id="kpiExternalCasesCount">0</span>
               </button>
             </div>
-            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#26A69A]"></div>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#007A3D]"></div>
           </div>
 
           <!-- Card 2: อัตราป่วยต่อแสนประชากร -->
@@ -582,13 +791,13 @@
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden group hover:border-purple-400 transition">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-slate-500">เคสล่าสุดในพื้นที่</span>
-              <div class="w-8 h-8 rounded-xl bg-purple-50 text-[#4A2C6D] flex items-center justify-center text-sm">
+              <div class="w-8 h-8 rounded-xl bg-purple-50 text-[#0B3B24] flex items-center justify-center text-sm">
                 <span class="text-base">📍</span>
               </div>
             </div>
-            <div class="text-base sm:text-lg font-extrabold text-[#4A2C6D] truncate" id="kpiLatestArea">-</div>
+            <div class="text-base sm:text-lg font-extrabold text-[#0B3B24] truncate" id="kpiLatestArea">-</div>
             <div class="text-[11px] text-slate-500 truncate mt-1" id="kpiLatestTime">รอข้อมูล</div>
-            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#4A2C6D]"></div>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#0B3B24]"></div>
           </div>
 
           <!-- Card 5: ผู้ป่วยภายใน 14 วัน (สีแดง) -->
@@ -690,7 +899,7 @@
             </div>
             <div id="weeklySummaryBadges" class="flex flex-wrap items-center gap-2 text-xs">
               <span class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
-                <span class="w-2.5 h-2.5 rounded-xs bg-[#26A69A] inline-block"></span>
+                <span class="w-2.5 h-2.5 rounded-xs bg-[#007A3D] inline-block"></span>
                 <span>สัปดาห์ปกติ</span>
               </span>
               <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl font-semibold">
@@ -728,7 +937,7 @@
               </div>
               <div id="dailyEpiSummaryBadges" class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-xl font-medium">
-                  <span class="w-2.5 h-2.5 rounded-xs bg-[#26A69A] inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-xs bg-[#007A3D] inline-block"></span>
                   <span>วันก่อนหน้า</span>
                 </span>
                 <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl font-medium">
@@ -1312,7 +1521,7 @@
             <div class="flex items-center gap-2">
               <span class="text-base">👥</span>
               <h2 class="text-base sm:text-lg font-bold text-slate-900">จัดการผู้ใช้งานระบบ (User Management)</h2>
-              <span id="userCountBadge" class="text-xs bg-purple-100 text-[#4A2C6D] px-2.5 py-0.5 rounded-full font-bold">35 บัญชี</span>
+              <span id="userCountBadge" class="text-xs bg-purple-100 text-[#0B3B24] px-2.5 py-0.5 rounded-full font-bold">35 บัญชี</span>
               <span id="pendingUserBadge" class="hidden text-xs bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold">⏳ รออนุมัติ 0 บัญชี</span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">บัญชีเจ้าหน้าที่ รพ.สต./PCU/รพ./สสอ. และ อสม. ทั้งหมดในอำเภอเทพา</p>
@@ -1320,7 +1529,7 @@
           
           <div class="flex items-center gap-2 w-full sm:w-auto">
             <input type="text" id="userSearchInput" oninput="renderUserTable()" placeholder="🔍 ค้นหาชื่อ, หน่วยบริการ, เบอร์โทร..." class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-purple-500 w-full sm:w-64 font-medium">
-            <button onclick="openUserModal('new')" class="shrink-0 bg-[#4A2C6D] hover:bg-[#381f54] text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-md shadow-purple-500/20 transition active:scale-95 flex items-center gap-1.5">
+            <button onclick="openUserModal('new')" class="shrink-0 bg-[#0B3B24] hover:bg-[#381f54] text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-md shadow-purple-500/20 transition active:scale-95 flex items-center gap-1.5">
               <span class="text-base">⚡</span>
               <span>เพิ่มผู้ใช้งานใหม่</span>
             </button>
@@ -2098,6 +2307,18 @@
         </div>
       </section>
 
+      <!-- Official Footer -->
+      <footer class="tdds-official-footer rounded-2xl px-5 py-4 text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+        <div class="flex items-center gap-3">
+          <div class="tdds-brand-emblem w-9 h-9 flex items-center justify-center text-white"><span>🦟</span></div>
+          <div>
+            <div><strong>ระบบเฝ้าระวังและบันทึกข้อมูลโรคไข้เลือดออก (TDDS Thepha)</strong></div>
+            <div class="opacity-80">เครือข่ายสุขภาพอำเภอเทพา จังหวัดสงขลา • กระทรวงสาธารณสุข</div>
+          </div>
+        </div>
+        <div class="opacity-80">ข้อมูลส่วนบุคคลได้รับการคุ้มครองตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)</div>
+      </footer>
+
     </main>
   </div>
 
@@ -2194,7 +2415,7 @@
               <span>🔓</span>
               <span>เข้าสู่ระบบ</span>
             </button>
-            <button type="button" onclick="switchAuthModalTab('register')" class="w-full bg-purple-50 hover:bg-purple-100 text-[#4A2C6D] border border-purple-200 font-bold text-xs sm:text-sm py-3 rounded-xl transition active:scale-95 flex items-center justify-center gap-2">
+            <button type="button" onclick="switchAuthModalTab('register')" class="w-full bg-purple-50 hover:bg-purple-100 text-[#0B3B24] border border-purple-200 font-bold text-xs sm:text-sm py-3 rounded-xl transition active:scale-95 flex items-center justify-center gap-2">
               <span>📝</span>
               <span>สมัครเข้าใช้งาน</span>
             </button>
@@ -2314,7 +2535,7 @@
             <button type="button" onclick="switchAuthModalTab('login')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
               ← กลับไปหน้าเข้าสู่ระบบ
             </button>
-            <button type="submit" class="flex-1 bg-gradient-to-r from-[#4A2C6D] to-[#6B3FA0] hover:from-[#3B2158] hover:to-[#4A2C6D] text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl shadow-md shadow-purple-600/20 transition active:scale-95 flex items-center justify-center gap-2">
+            <button type="submit" class="flex-1 bg-gradient-to-r from-[#0B3B24] to-[#6B3FA0] hover:from-[#3B2158] hover:to-[#0B3B24] text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl shadow-md shadow-purple-600/20 transition active:scale-95 flex items-center justify-center gap-2">
               <span>✅</span>
               <span>ยืนยันสมัครเข้าใช้งาน</span>
             </button>
@@ -2336,7 +2557,7 @@
     <div class="bg-white w-full max-w-4xl my-8 rounded-3xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all flex flex-col max-h-[92vh]">
       
       <!-- Modal Header -->
-      <div class="bg-gradient-to-r from-teal-800 via-teal-700 to-[#26A69A] p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
+      <div class="bg-gradient-to-r from-teal-800 via-teal-700 to-[#007A3D] p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg backdrop-blur-xs">
             <span class="text-xl">🔬</span>
@@ -3311,7 +3532,7 @@
     <div class="bg-white w-full max-w-4xl my-8 rounded-3xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all flex flex-col max-h-[92vh]">
       
       <!-- Modal Header -->
-      <div class="bg-gradient-to-r from-teal-700 to-[#26A69A] p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
+      <div class="bg-gradient-to-r from-teal-700 to-[#007A3D] p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg backdrop-blur-xs">
             <span class="text-xl">🏥</span>
@@ -3714,7 +3935,7 @@
 
           <!-- Lab Round Tabs -->
           <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-            <button type="button" onclick="switchLabRound(1)" id="labTab1" class="lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#26A69A] text-white transition shrink-0">ครั้งที่ 1</button>
+            <button type="button" onclick="switchLabRound(1)" id="labTab1" class="lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#007A3D] text-white transition shrink-0">ครั้งที่ 1</button>
             <button type="button" onclick="switchLabRound(2)" id="labTab2" class="lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 transition shrink-0">ครั้งที่ 2</button>
             <button type="button" onclick="switchLabRound(3)" id="labTab3" class="lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 transition shrink-0">ครั้งที่ 3</button>
             <button type="button" onclick="switchLabRound(4)" id="labTab4" class="lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 transition shrink-0">ครั้งที่ 4</button>
@@ -3858,7 +4079,7 @@
           <button type="button" onclick="closePatientModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
             ยกเลิก
           </button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#26A69A] hover:bg-[#00897B] text-white text-xs font-bold shadow-md shadow-teal-500/20 transition active:scale-95 flex items-center gap-2">
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#007A3D] hover:bg-[#00532A] text-white text-xs font-bold shadow-md shadow-teal-500/20 transition active:scale-95 flex items-center gap-2">
             <span>💾</span>
             <span>บันทึกข้อมูลผู้ป่วย</span>
           </button>
@@ -3937,7 +4158,7 @@
 
         <div class="pt-3 border-t flex justify-end gap-2">
           <button type="button" onclick="closeUserModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2 bg-[#4A2C6D] hover:bg-[#381f54] text-white rounded-xl text-xs font-bold shadow-sm">บันทึกผู้ใช้</button>
+          <button type="submit" class="px-5 py-2 bg-[#0B3B24] hover:bg-[#381f54] text-white rounded-xl text-xs font-bold shadow-sm">บันทึกผู้ใช้</button>
         </div>
       </form>
     </div>
@@ -4030,7 +4251,7 @@
 
       <div class="pt-3 border-t flex justify-end gap-2">
         <button type="button" onclick="closeCloudSettingsModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">ปิด</button>
-        <button type="button" onclick="saveCloudSettings()" class="px-5 py-2 bg-[#26A69A] hover:bg-[#00897B] text-white rounded-xl text-xs font-bold shadow-sm">บันทึกการตั้งค่า</button>
+        <button type="button" onclick="saveCloudSettings()" class="px-5 py-2 bg-[#007A3D] hover:bg-[#00532A] text-white rounded-xl text-xs font-bold shadow-sm">บันทึกการตั้งค่า</button>
       </div>
 
     </div>
@@ -4051,7 +4272,7 @@
           <div>
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <span>ส่งรายงานสถานการณ์โรคไข้เลือดออกผ่าน Telegram</span>
-              <span class="text-[10px] bg-purple-100 text-[#4A2C6D] font-bold px-2 py-0.5 rounded-full border border-purple-200">สิทธิ์ Admin อำเภอ</span>
+              <span class="text-[10px] bg-purple-100 text-[#0B3B24] font-bold px-2 py-0.5 rounded-full border border-purple-200">สิทธิ์ Admin อำเภอ</span>
             </h3>
             <p class="text-xs text-slate-400">สร้างรายงานสรุปสถานการณ์โรค ส่งตรงเข้ากลุ่มงานระบาด อ.เทพา ทันที</p>
           </div>
@@ -7227,7 +7448,7 @@
       if (dailyBadgesEl) {
         dailyBadgesEl.innerHTML = `
           <span class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-xl font-medium">
-            <span class="w-2.5 h-2.5 rounded-xs bg-[#26A69A] inline-block"></span>
+            <span class="w-2.5 h-2.5 rounded-xs bg-[#007A3D] inline-block"></span>
             <span>ช่วงที่แสดง: ${rangeCases} / ${totalYearCases} ราย (${dayTimestamps.length} วัน)</span>
           </span>
           <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl font-medium">
@@ -7250,7 +7471,7 @@
         dailyEpiCurveChartInstance.destroy();
       }
 
-      const barColors = dayTimestamps.map(ms => ms >= recent14CutoffMs ? '#EF5350' : '#26A69A');
+      const barColors = dayTimestamps.map(ms => ms >= recent14CutoffMs ? '#EF5350' : '#007A3D');
       const totalBars = dayCounts.length;
 
       const dailyBarLabelsPlugin = {
@@ -7650,7 +7871,7 @@
         const curWeekCnt = weeklyCounts[currentEpiWeek] || 0;
         weeklyBadgesEl.innerHTML = `
           <span class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-xl font-medium">
-            <span class="w-2.5 h-2.5 rounded-xs bg-[#26A69A] inline-block"></span>
+            <span class="w-2.5 h-2.5 rounded-xs bg-[#007A3D] inline-block"></span>
             <span>สัปดาห์ปกติ</span>
           </span>
           <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl font-medium">
@@ -7670,7 +7891,7 @@
         }
         const barColors = weekLabels.map((_, idx) => {
           const wNum = idx + 1;
-          return (wNum >= currentEpiWeek - 1 && wNum <= currentEpiWeek) ? '#EF5350' : '#26A69A';
+          return (wNum >= currentEpiWeek - 1 && wNum <= currentEpiWeek) ? '#EF5350' : '#007A3D';
         });
 
         const weeklyBarLabelsPlugin = {
@@ -7941,7 +8162,7 @@
       }
 
       const occPercentages = occCounts.map(c => parseFloat(((c / totalPatients) * 100).toFixed(1)));
-      const occColors = ['#00897B', '#1E88E5', '#FB8C00', '#8E24AA', '#E53935', '#78909C'];
+      const occColors = ['#00532A', '#1E88E5', '#FB8C00', '#8E24AA', '#E53935', '#78909C'];
 
       // Render custom legend
       const occLegendEl = document.getElementById('occupationLegendContainer');
@@ -8033,7 +8254,7 @@
               label: 'อัตราป่วยต่อแสนประชากร',
               data: barData,
               backgroundColor: [
-                '#26A69A', '#AED581', '#FFCA28', '#FF8A65', '#EF5350', '#4A2C6D', '#0288D1'
+                '#007A3D', '#AED581', '#FFCA28', '#FF8A65', '#EF5350', '#0B3B24', '#0288D1'
               ],
               borderRadius: 8,
               borderSkipped: false
@@ -8219,7 +8440,7 @@
       const showSubOnLabel = (subKey === 'all');
       const vLabels = villageEntries.map(v => showSubOnLabel ? `ม.${v.villageNo} ${v.subdistrict}` : `หมู่ ${v.villageNo}`);
       const vValues = villageEntries.map(v => v.count);
-      const vColors = vValues.map(c => c >= 5 ? '#EF5350' : (c >= 3 ? '#FF8A65' : (c >= 1 ? '#26A69A' : '#CBD5E1')));
+      const vColors = vValues.map(c => c >= 5 ? '#EF5350' : (c >= 3 ? '#FF8A65' : (c >= 1 ? '#007A3D' : '#CBD5E1')));
 
       const ctxVillage = document.getElementById('villageChart');
       if (ctxVillage) {
@@ -8689,7 +8910,7 @@
           <tr>
             <td class="px-4 py-3 font-bold text-slate-900">รวมทั้งอำเภอเทพา</td>
             <td class="px-4 py-3 text-center font-bold text-slate-700">${grandPop.toLocaleString()}</td>
-            <td class="px-4 py-3 text-center text-base font-extrabold text-[#26A69A]">${grandTotal}</td>
+            <td class="px-4 py-3 text-center text-base font-extrabold text-[#007A3D]">${grandTotal}</td>
             <td class="px-4 py-3 text-center text-base font-extrabold text-[#0288D1]">${grandRate}</td>
             <td class="px-4 py-3 text-center text-base font-extrabold text-[#F57C00]">${grandToday}</td>
             <td class="px-4 py-3 text-center text-base font-extrabold text-[#EF5350]">${grand14}</td>
@@ -8906,7 +9127,7 @@
         tfoot.innerHTML = `
           <tr>
             <td class="px-4 py-3 font-bold text-slate-900">รวมทั้งหมด (${targetCenters.length} สถานบริการ)</td>
-            <td class="px-4 py-3 text-center text-base font-extrabold text-[#26A69A]">${grandCases}</td>
+            <td class="px-4 py-3 text-center text-base font-extrabold text-[#007A3D]">${grandCases}</td>
             <td class="px-4 py-3 text-center text-base font-extrabold text-[#0288D1]">${grandRate}</td>
             <td class="px-4 py-3 text-center font-bold text-blue-800">
               ${grandMale} <span class="text-[11px] font-normal text-blue-500">(${grandMPct}%)</span>
@@ -9009,7 +9230,7 @@
           <td class="px-4 py-3">
             <div class="flex items-center gap-1">
               <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">${p.diagnosis}</span>
-              ${p.treatments && p.treatments.length > 1 ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] bg-purple-100 text-[#4A2C6D] font-bold border border-purple-200" title="มีประวัติการรักษา ${p.treatments.length} ครั้ง">รักษา ${p.treatments.length} ครั้ง</span>` : ''}
+              ${p.treatments && p.treatments.length > 1 ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] bg-purple-100 text-[#0B3B24] font-bold border border-purple-200" title="มีประวัติการรักษา ${p.treatments.length} ครั้ง">รักษา ${p.treatments.length} ครั้ง</span>` : ''}
             </div>
           </td>
           <td class="px-4 py-3">${badgeHtml}</td>
@@ -9497,7 +9718,7 @@
           <td class="px-4 py-3">
             <div class="flex items-center gap-1">
               <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">${p.diagnosis}</span>
-              ${p.treatments && p.treatments.length > 1 ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] bg-purple-100 text-[#4A2C6D] font-bold border border-purple-200" title="มีประวัติการรักษา ${p.treatments.length} ครั้ง">รักษา ${p.treatments.length} ครั้ง</span>` : ''}
+              ${p.treatments && p.treatments.length > 1 ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] bg-purple-100 text-[#0B3B24] font-bold border border-purple-200" title="มีประวัติการรักษา ${p.treatments.length} ครั้ง">รักษา ${p.treatments.length} ครั้ง</span>` : ''}
             </div>
           </td>
           <td class="px-4 py-3">
@@ -9825,7 +10046,7 @@
       const diagBadge = document.getElementById('viewModalDiagBadge');
       diagBadge.innerText = p.diagnosis || 'DF';
       if (p.diagnosis && p.diagnosis.includes('DHF')) {
-        diagBadge.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-100 text-[#4A2C6D] border border-purple-200';
+        diagBadge.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-100 text-[#0B3B24] border border-purple-200';
       } else {
         diagBadge.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-teal-100 text-teal-800 border border-teal-200';
       }
@@ -10379,7 +10600,7 @@
         const tab = document.getElementById(`labTab${i}`);
         const panel = document.getElementById(`labBlock_${i}`);
         if (i === round) {
-          tab.className = 'lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#26A69A] text-white transition shrink-0';
+          tab.className = 'lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#007A3D] text-white transition shrink-0';
           panel.classList.remove('hidden');
         } else {
           tab.className = 'lab-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 transition shrink-0';
@@ -11844,7 +12065,7 @@ https://dengue-thepha.github.io/tdds/`;
           showCancelButton: true,
           confirmButtonText: 'เข้าสู่ระบบ',
           cancelButtonText: 'ยกเลิก',
-          confirmButtonColor: '#26A69A'
+          confirmButtonColor: '#007A3D'
         }).then(res => {
           if (res.isConfirmed) openLoginModal();
         });
@@ -11910,7 +12131,7 @@ https://dengue-thepha.github.io/tdds/`;
         showCancelButton: true,
         confirmButtonText: 'บันทึกการยืนยันเคส',
         cancelButtonText: 'ยกเลิก',
-        confirmButtonColor: '#26A69A'
+        confirmButtonColor: '#007A3D'
       }).then(async (result) => {
         if (result.isConfirmed) {
           const selected = document.querySelector('input[name="swal_case_confirm"]:checked')?.value || 'confirmed_local';
@@ -15260,7 +15481,7 @@ https://dengue-thepha.github.io/tdds/`;
             icon: 'success',
             title: 'ส่งข้อความทดสอบสำเร็จ!',
             text: 'ข้อความถูกส่งเข้ากลุ่ม Telegram เรียบร้อยแล้ว (Chat ID: ' + TELEGRAM_CONFIG.chatId + ')',
-            confirmButtonColor: '#26A69A'
+            confirmButtonColor: '#007A3D'
           });
         } else {
           Swal.fire({
@@ -15470,7 +15691,7 @@ https://dengue-thepha.github.io/tdds/`;
       return `📢 รายงานสถานการณ์โรคไข้เลือดออก อ.เทพา ปี ${rptYear}
 ${formatTag}
 📅 ข้อมูล ณ วันที่: ${metrics.dateTh} เวลา ${metrics.timeTh} น.
-🏢 ศูนย์ EOC งานระบาดวิทยา สำนักงานสาธารณสุขอำเภอเทพา
+🏢 ศูนย์ EOC งานระบาดวิทยา เครือข่ายสุขภาพอำเภอเทพา จังหวัดสงขลา
 
 📊 สถิติภาพรวม (${metrics.scopeTitle}):
 • ผู้ป่วยสะสมปี ${rptYear}: ${metrics.totalCases} ราย (เสียชีวิต 0 ราย)
@@ -15530,7 +15751,7 @@ ${topHcText}${noteBlock}
               <div>
                 <div style="font-size:10.5px; letter-spacing:0.8px; opacity:0.9; text-transform:uppercase;">ศูนย์ปฏิบัติการตอบโต้ภาวะฉุกเฉินทางสาธารณสุข (EOC-DENGUE)</div>
                 <div style="font-size:18px; font-weight:bold; margin-top:2px;">รายงานสถานการณ์โรคไข้เลือดออก อำเภอเทพา จังหวัดสงขลา</div>
-                <div style="font-size:11px; opacity:0.85; margin-top:2px;">สำนักงานสาธารณสุขอำเภอเทพา • ประจำปี ${getSelectedDashboardYear() === 'all' ? getCurrentThaiYear() : getSelectedDashboardYear()} (${metrics.scopeTitle})</div>
+                <div style="font-size:11px; opacity:0.85; margin-top:2px;">เครือข่ายสุขภาพอำเภอเทพา จังหวัดสงขลา • ประจำปี ${getSelectedDashboardYear() === 'all' ? getCurrentThaiYear() : getSelectedDashboardYear()} (${metrics.scopeTitle})</div>
               </div>
               <div style="text-align:right; font-size:10.5px; background:rgba(255,255,255,0.18); padding:6px 12px; border-radius:8px;">
                 <div><b>ข้อมูล ณ วันที่:</b> ${metrics.dateTh}</div>
@@ -15973,7 +16194,7 @@ ${topHcText}${noteBlock}
             </div>
           `,
           confirmButtonText: 'ตกลง',
-          confirmButtonColor: '#26A69A'
+          confirmButtonColor: '#007A3D'
         });
       } else {
         Swal.fire({
@@ -16317,7 +16538,7 @@ ${topHcText}${noteBlock}
             text: sentPhoto
               ? 'ระบบได้ส่งภาพสรุปสถานการณ์พร้อมข้อความเข้ากลุ่ม Telegram เรียบร้อยแล้ว'
               : 'ระบบได้ส่งรายงานสถานการณ์เข้ากลุ่ม Telegram เรียบร้อยแล้ว',
-            confirmButtonColor: '#26A69A'
+            confirmButtonColor: '#007A3D'
           });
         } else {
           // Toast notification
@@ -16420,7 +16641,7 @@ ${topHcText}${noteBlock}
           <td class="px-4 py-3 text-slate-600">${u.position || '-'}</td>
           <td class="px-4 py-3 text-teal-700 font-medium">${u.unit} ${u.subdistrict ? `<span class="text-[10px] text-slate-500 font-normal">(ต.${u.subdistrict} ม.${u.villageNo || '-'})</span>` : ''}</td>
           <td class="px-4 py-3">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'admin' ? 'bg-purple-100 text-[#4A2C6D]' : (u.role === 'OSM' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')}">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'admin' ? 'bg-purple-100 text-[#0B3B24]' : (u.role === 'OSM' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')}">
               ${u.role}
             </span>
           </td>
@@ -18983,7 +19204,7 @@ ${topHcText}${noteBlock}
       banner.id = 'pwa-update-banner';
       banner.style.cssText = [
         'position:fixed', 'bottom:1rem', 'left:50%', 'transform:translateX(-50%)',
-        'background:#0f172a', 'color:white', 'border:1px solid #26A69A',
+        'background:#0f172a', 'color:white', 'border:1px solid #007A3D',
         'border-radius:14px', 'padding:0.75rem 1.25rem',
         'display:flex', 'align-items:center', 'gap:0.75rem',
         'box-shadow:0 8px 32px rgba(0,0,0,0.4)',
@@ -18995,7 +19216,7 @@ ${topHcText}${noteBlock}
         '<span style="font-size:1.25rem">🔄</span>' +
         '<span>มีการอัพเดตแอปใหม่พร้อมใช้งาน</span>' +
         '<button id="pwa-update-btn" style="' +
-          'background:#26A69A;color:white;border:none;border-radius:8px;' +
+          'background:#007A3D;color:white;border:none;border-radius:8px;' +
           'padding:0.4rem 0.9rem;font-size:0.8rem;font-family:inherit;' +
           'cursor:pointer;font-weight:600;white-space:nowrap' +
         '">อัพเดต</button>' +
