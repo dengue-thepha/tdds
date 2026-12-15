@@ -1014,12 +1014,47 @@
           </div>
           
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Filter Map by Status -->
-            <select id="mapFilterPeriod" onchange="renderMapMarkers()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none">
+            <!-- Filter Map by Status (0-14 / 14-28 / >28) -->
+            <select id="mapFilterPeriod" onchange="renderMapMarkers()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
               <option value="all">แสดงทั้งหมด</option>
-              <option value="14">เฉพาะภายใน 14 วัน (สีแดง)</option>
-              <option value="28">เฉพาะภายใน 28 วัน (สีเขียว)</option>
+              <option value="0-14">🔴 0 - 14 วัน (สีแดง)</option>
+              <option value="14-28">🟡 14 - 28 วัน (สีเหลือง)</option>
+              <option value=">28">🟢 มากกว่า 28 วัน (สีเขียว)</option>
             </select>
+
+            <!-- Filter Map by Health Center -->
+            <select id="mapFilterHealthCenter" onchange="renderMapMarkers(true)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+              <option value="">🏥 ทุกสถานพยาบาล</option>
+              <option value="09491">09491 - รพ.สต.ตูหยง</option>
+              <option value="09492">09492 - รพ.สต.ตาแปด</option>
+              <option value="09493">09493 - รพ.สต.เกาะสะบ้า</option>
+              <option value="09494">09494 - รพ.สต.ลำไพล</option>
+              <option value="09495">09495 - รพ.สต.ท่าไทร</option>
+              <option value="09496">09496 - รพ.สต.ท่าม่วง</option>
+              <option value="09497">09497 - รพ.สต.พรุชิง</option>
+              <option value="09498">09498 - รพ.สต.วังใหญ่</option>
+              <option value="09499">09499 - รพ.สต.สะกอม</option>
+              <option value="09500">09500 - รพ.สต.ท่าแมงลัก</option>
+              <option value="11915">11915 - รพ.สต.ทุ่งโดน</option>
+              <option value="15109">15109 - PCU1</option>
+              <option value="15107">15107 - PCU2</option>
+              <option value="00860">00860 - สสอ.เทพา</option>
+              <option value="11390">11390 - รพ.เทพา</option>
+            </select>
+
+            <!-- Filter Map by Subdistrict -->
+            <select id="mapFilterSubdistrict" onchange="renderMapMarkers(true)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+              <option value="">📍 ทุกตำบล</option>
+              <option value="เทพา">ต.เทพา</option>
+              <option value="ปากบาง">ต.ปากบาง</option>
+              <option value="เกาะสะบ้า">ต.เกาะสะบ้า</option>
+              <option value="ลำไพล">ต.ลำไพล</option>
+              <option value="ท่าม่วง">ต.ท่าม่วง</option>
+              <option value="วังใหญ่">ต.วังใหญ่</option>
+              <option value="สะกอม">ต.สะกอม</option>
+            </select>
+
+            <span id="mapMarkerCountBadge" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200">0 ราย</span>
 
             <button onclick="resetMapView()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1">
               <span>🎯</span>
@@ -7935,12 +7970,19 @@
     // 7. LEAFLET MAPS (INLINE & FULLSCREEN)
     // -------------------------------------------------------------
     function createMapMarkerIcon(color, isPulsing = false) {
+      const bgMap = {
+        red: '#EF5350',
+        yellow: '#EAB308',
+        green: '#22C55E',
+        orange: '#F57C00'
+      };
+      const bgHex = bgMap[color] || '#EF5350';
       return L.divIcon({
         className: 'custom-map-marker',
         html: `
           <div class="relative flex items-center justify-center">
-            ${isPulsing ? `<div class="absolute w-8 h-8 rounded-full bg-${color === 'red' ? 'rose-500' : 'emerald-500'}/40 marker-pulse"></div>` : ''}
-            <div class="w-6 h-6 rounded-full flex items-center justify-center text-white shadow-md border-2 border-white" style="background-color: ${color === 'red' ? '#EF5350' : (color === 'green' ? '#AED581' : '#F57C00')}">
+            ${isPulsing ? `<div class="absolute w-8 h-8 rounded-full bg-rose-500/40 marker-pulse"></div>` : ''}
+            <div class="w-6 h-6 rounded-full flex items-center justify-center text-white shadow-md border-2 border-white" style="background-color: ${bgHex}">
               <span style="font-size:11px;line-height:1;">🦟</span>
             </div>
           </div>
@@ -8077,36 +8119,52 @@
       });
     }
 
-    function renderMapMarkers() {
+    function renderMapMarkers(fitToFiltered = false) {
       if (!fullMap) return;
 
       fullMapMarkers.forEach(m => fullMap.removeLayer(m));
       fullMapMarkers = [];
 
       let list = getFilteredPatientsForUser().filter(p => !isRuleOutCase(p));
-      const periodFilter = document.getElementById('mapFilterPeriod').value;
+      const periodFilter = document.getElementById('mapFilterPeriod')?.value || 'all';
+      const hcFilter = document.getElementById('mapFilterHealthCenter')?.value || '';
+      const subFilter = document.getElementById('mapFilterSubdistrict')?.value || '';
       const now = new Date();
 
+      if (hcFilter) {
+        const hcName = getHNameByCode(hcFilter);
+        list = list.filter(p => {
+          const pCode = String(p.hcode || getHCodeByName(p.healthCenter) || '').trim();
+          return pCode === hcFilter || (hcName && normalizeThaiStr(p.healthCenter) === normalizeThaiStr(hcName));
+        });
+      }
+      if (subFilter) {
+        list = list.filter(p => normalizeThaiStr(p.subdistrict) === normalizeThaiStr(subFilter));
+      }
+
+      const plottedCoords = [];
       list.forEach(p => {
         const coords = getPatientCoords(p);
         if (coords) {
           const notifDate = p.notifiedDatetime ? new Date(p.notifiedDatetime) : new Date(p.illnessDate);
           const daysDiff = (now.getTime() - notifDate.getTime()) / (1000 * 3600 * 24);
 
-          if (periodFilter === '14' && daysDiff > 14) return;
+          if ((periodFilter === '0-14' || periodFilter === '14') && daysDiff > 14) return;
+          if (periodFilter === '14-28' && (daysDiff <= 14 || daysDiff > 28)) return;
           if (periodFilter === '28' && daysDiff > 28) return;
+          if (periodFilter === '>28' && daysDiff <= 28) return;
 
-          let color = 'orange';
+          let color = 'green';
           let isPulse = false;
-          let statusBadge = '<span class="bg-orange-100 text-orange-800 text-[10px] px-2 py-0.5 rounded-full">> 28 วัน</span>';
+          let statusBadge = '<span class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">🟢 > 28 วัน</span>';
 
           if (daysDiff <= 14) {
             color = 'red';
             isPulse = true;
-            statusBadge = '<span class="bg-rose-100 text-rose-800 text-[10px] px-2 py-0.5 rounded-full font-bold">🔴 ภายใน 14 วัน (ระบาดด่วน)</span>';
+            statusBadge = '<span class="bg-rose-100 text-rose-800 text-[10px] px-2 py-0.5 rounded-full font-bold">🔴 0 - 14 วัน (ระบาดด่วน)</span>';
           } else if (daysDiff <= 28) {
-            color = 'green';
-            statusBadge = '<span class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">🟢 ภายใน 28 วัน (ควบคุมโรค)</span>';
+            color = 'yellow';
+            statusBadge = '<span class="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-bold">🟡 14 - 28 วัน (เฝ้าระวัง)</span>';
           }
 
           // Protect personal data: Do not display full name in public mode
@@ -8131,8 +8189,19 @@
             `);
 
           fullMapMarkers.push(marker);
+          plottedCoords.push([coords.lat, coords.lng]);
         }
       });
+
+      const badgeEl = document.getElementById('mapMarkerCountBadge');
+      if (badgeEl) badgeEl.innerText = `${fullMapMarkers.length} ราย`;
+
+      if (fitToFiltered && plottedCoords.length > 0) {
+        try {
+          const bounds = L.latLngBounds(plottedCoords);
+          fullMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+        } catch (e) {}
+      }
     }
 
     function resetMapView() {
