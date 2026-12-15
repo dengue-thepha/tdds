@@ -367,6 +367,12 @@
             <span class="w-5 text-center text-base">🎯</span>
             <span>ค้นหาบ้านรัศมี 100 เมตร</span>
           </button>
+
+          <!-- Menu: Save / Update House Coordinates (Visible for Logged In Users) -->
+          <button onclick="navigateTo('house-coords')" id="menu-house-coords" class="sidebar-menu-item auth-only hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70 transition">
+            <span class="w-5 text-center text-base">📍</span>
+            <span>บันทึกพิกัดบ้านใหม่</span>
+          </button>
         </div>
 
         <!-- Admin Only Menu Section -->
@@ -1937,6 +1943,159 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW: SAVE / UPDATE HOUSE COORDINATES (บันทึกพิกัดบ้านใหม่)  -->
+      <!-- ============================================================ -->
+      <section id="view-house-coords" class="view-panel auth-only hidden space-y-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span class="text-lg">📍</span>
+                <span>บันทึกพิกัดบ้านใหม่ / อัปเดตพิกัดบ้าน</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                เลือกบ้านที่มีอยู่ในฐานข้อมูลเพื่ออัปเดตพิกัดใหม่แทนพิกัดเดิม หรือเพิ่มบ้านหลังใหม่พร้อมพิกัด GPS เข้าสู่ระบบทันที
+              </p>
+            </div>
+            <span id="houseCoordsScopeBadge" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 self-start sm:self-auto">
+              🏥 ขอบเขตพื้นที่รับผิดชอบ
+            </span>
+          </div>
+
+          <!-- Mode Switcher -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="houseCoordsTab-existing" onclick="switchHouseCoordsMode('existing')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-teal-600 text-white border-teal-600 shadow-xs">
+              <span>🏠</span>
+              <span>เลือกบ้านที่มีอยู่แล้ว (อัปเดตพิกัดเดิม)</span>
+            </button>
+            <button type="button" id="houseCoordsTab-new" onclick="switchHouseCoordsMode('new')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+              <span>➕</span>
+              <span>เพิ่มบ้านหลังใหม่ (พร้อมพิกัด GPS)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- LEFT COLUMN: Select Existing House OR Add New House -->
+          <div class="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+
+            <!-- PANEL A: Existing House -->
+            <div id="houseCoordsPanel-existing" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select id="hcCoordsFilterHealthCenter" onchange="onHouseCoordsFilterHcChange()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+                  <option value="">🏥 ทุกสถานพยาบาล</option>
+                  <option value="09491">09491 - รพ.สต.ตูหยง</option>
+                  <option value="09492">09492 - รพ.สต.ตาแปด</option>
+                  <option value="09493">09493 - รพ.สต.เกาะสะบ้า</option>
+                  <option value="09494">09494 - รพ.สต.ลำไพล</option>
+                  <option value="09495">09495 - รพ.สต.ท่าไทร</option>
+                  <option value="09496">09496 - รพ.สต.ท่าม่วง</option>
+                  <option value="09497">09497 - รพ.สต.พรุชิง</option>
+                  <option value="09498">09498 - รพ.สต.วังใหญ่</option>
+                  <option value="09499">09499 - รพ.สต.สะกอม</option>
+                  <option value="09500">09500 - รพ.สต.ท่าแมงลัก</option>
+                  <option value="11915">11915 - รพ.สต.ทุ่งโดน</option>
+                  <option value="15109">15109 - PCU1</option>
+                  <option value="15107">15107 - PCU2</option>
+                </select>
+                <select id="hcCoordsFilterSubdistrict" onchange="onHouseCoordsFilterSubChange()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 outline-none focus:border-teal-500">
+                  <option value="">📍 ทุกตำบล</option>
+                </select>
+                <select id="hcCoordsFilterVillage" onchange="renderHouseCoordsList()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 outline-none focus:border-teal-500">
+                  <option value="">🏘️ ทุกหมู่บ้าน</option>
+                </select>
+              </div>
+
+              <input type="text" id="hcCoordsSearchInput" oninput="renderHouseCoordsList()" placeholder="🔍 ค้นหาบ้านเลขที่ (เช่น 12/3) หรือชื่อผู้อาศัย / อสม...." class="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+
+              <div id="hcCoordsSelectedBox" class="hidden p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs space-y-1"></div>
+
+              <div class="text-[11px] text-slate-500 flex items-center justify-between">
+                <span>คลิกเลือกบ้านที่ต้องการอัปเดตพิกัด:</span>
+                <span id="hcCoordsListCount" class="font-bold text-slate-700">0 หลัง</span>
+              </div>
+
+              <div id="hcCoordsHouseList" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white"></div>
+            </div>
+
+            <!-- PANEL B: New House -->
+            <div id="houseCoordsPanel-new" class="hidden space-y-3">
+              <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 text-xs text-sky-900">
+                💡 กรอกข้อมูลบ้านหลังใหม่ แล้วปักหมุดบนแผนที่หรือกด <strong>ดึงพิกัด GPS ปัจจุบัน</strong> เพื่อบันทึกเข้าฐานข้อมูลประชากร
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">หมู่ที่ *</label>
+                  <select id="hcNewVillageNo" onchange="onNewHouseVillageChange()" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-teal-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">ตำบล *</label>
+                  <select id="hcNewSubdistrict" onchange="onNewHouseSubdistrictChange()" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-teal-500"></select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">เขตพื้นที่ รพ.สต./PCU *</label>
+                  <select id="hcNewHealthCenter" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-teal-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">บ้านเลขที่ *</label>
+                  <input type="text" id="hcNewHouseNo" placeholder="เช่น 99/1" class="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อเจ้าบ้าน / ผู้อ้างอิง (ถ้ามี)</label>
+                  <input type="text" id="hcNewOwnerName" placeholder="เว้นว่างได้ (ใช้เลขที่บ้านแทน)" class="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ อสม. ผู้รับผิดชอบ (ถ้ามี)</label>
+                  <input type="text" id="hcNewOsmName" placeholder="เช่น นางสมศรี ใจดี" class="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: GPS Inputs + Interactive Map + Save -->
+          <div class="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span>🗺️</span>
+                <span>กำหนดพิกัด GPS บ้าน (คลิกบนแผนที่หรือลากหมุดได้)</span>
+              </h3>
+              <button type="button" onclick="getCurrentHouseCoordsGPS()" class="text-xs bg-teal-600 hover:bg-teal-700 text-white font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                <span>📡</span>
+                <span>ดึงพิกัด GPS ปัจจุบัน</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">ละติจูด (Latitude) *</label>
+                <input type="number" step="any" id="hcInputLat" oninput="onHouseCoordsManualInput()" placeholder="เช่น 6.835000" class="w-full text-xs font-mono p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">ลองจิจูด (Longitude) *</label>
+                <input type="number" step="any" id="hcInputLng" oninput="onHouseCoordsManualInput()" placeholder="เช่น 100.925000" class="w-full text-xs font-mono p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-teal-500">
+              </div>
+            </div>
+
+            <div id="houseCoordsMap" class="w-full h-[320px] rounded-xl border border-slate-200 overflow-hidden z-10"></div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="saveHouseCoordinates()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-6 py-3 rounded-xl shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
+                <span>💾</span>
+                <span id="hcSaveBtnLabel">บันทึกอัปเดตพิกัดบ้าน</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
     </main>
@@ -5111,6 +5270,8 @@
           if (typeof renderEventRegistryView === 'function') renderEventRegistryView();
         } else if (viewId === 'person-import' || viewId === 'radius-search') {
           initPersonView(viewId === 'radius-search');
+        } else if (viewId === 'house-coords') {
+          if (typeof initHouseCoordsView === 'function') initHouseCoordsView();
         }
 
         toggleSidebar(false); // Close mobile sidebar if open
@@ -19548,6 +19709,444 @@ ${topHcText}${noteBlock}
       } catch (err) {
         hideLoading();
         Swal.fire({ icon: 'error', title: 'ส่งข้อมูลไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // =========================================================================
+    // SAVE / UPDATE HOUSE COORDINATES (บันทึกพิกัดบ้านใหม่ / อัปเดตพิกัดเดิม)
+    // =========================================================================
+    let houseCoordsMode = 'existing';
+    let houseCoordsSelectedKey = '';
+    let houseCoordsGroupedMap = new Map();
+    let houseCoordsMap = null;
+    let houseCoordsMarker = null;
+
+    function initHouseCoordsView() {
+      const scopeBadge = document.getElementById('houseCoordsScopeBadge');
+      if (scopeBadge) {
+        scopeBadge.innerText = isDistrictWideUser()
+          ? '🏥 ขอบเขต: ทุกหน่วยบริการ (ทั้งอำเภอ)'
+          : `🏥 ขอบเขต: ${currentUser?.unit || '-'} (${currentUser?.hcode || ''})`;
+      }
+      syncLocationScopedFilters({
+        hcElId: 'hcCoordsFilterHealthCenter',
+        subElId: 'hcCoordsFilterSubdistrict',
+        villageElId: 'hcCoordsFilterVillage',
+        allSubValue: '',
+        allSubLabel: '📍 ทุกตำบล',
+        allVillageValue: '',
+        allVillageLabel: '🏘️ ทุกหมู่บ้าน',
+        resetSub: false,
+        resetVillage: false
+      });
+      populateNewHouseLocationFields();
+      switchHouseCoordsMode(houseCoordsMode);
+      renderHouseCoordsList();
+      initHouseCoordsMap();
+      setTimeout(() => { if (houseCoordsMap) houseCoordsMap.invalidateSize(); }, 250);
+    }
+
+    function switchHouseCoordsMode(mode) {
+      houseCoordsMode = mode === 'new' ? 'new' : 'existing';
+      const btnEx = document.getElementById('houseCoordsTab-existing');
+      const btnNew = document.getElementById('houseCoordsTab-new');
+      const pnlEx = document.getElementById('houseCoordsPanel-existing');
+      const pnlNew = document.getElementById('houseCoordsPanel-new');
+      const saveLbl = document.getElementById('hcSaveBtnLabel');
+
+      if (houseCoordsMode === 'existing') {
+        pnlEx?.classList.remove('hidden');
+        pnlNew?.classList.add('hidden');
+        if (btnEx) btnEx.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-teal-600 text-white border-teal-600 shadow-xs';
+        if (btnNew) btnNew.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+        if (saveLbl) saveLbl.innerText = 'บันทึกอัปเดตพิกัดบ้านเดิม';
+      } else {
+        pnlEx?.classList.add('hidden');
+        pnlNew?.classList.remove('hidden');
+        if (btnNew) btnNew.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-teal-600 text-white border-teal-600 shadow-xs';
+        if (btnEx) btnEx.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+        if (saveLbl) saveLbl.innerText = 'บันทึกบ้านหลังใหม่ + พิกัด GPS';
+      }
+    }
+
+    function onHouseCoordsFilterHcChange() {
+      syncLocationScopedFilters({
+        hcElId: 'hcCoordsFilterHealthCenter',
+        subElId: 'hcCoordsFilterSubdistrict',
+        villageElId: 'hcCoordsFilterVillage',
+        allSubValue: '',
+        allSubLabel: '📍 ทุกตำบล',
+        allVillageValue: '',
+        allVillageLabel: '🏘️ ทุกหมู่บ้าน',
+        resetSub: true,
+        resetVillage: true
+      });
+      renderHouseCoordsList();
+    }
+
+    function onHouseCoordsFilterSubChange() {
+      syncLocationScopedFilters({
+        hcElId: 'hcCoordsFilterHealthCenter',
+        subElId: 'hcCoordsFilterSubdistrict',
+        villageElId: 'hcCoordsFilterVillage',
+        allSubValue: '',
+        allSubLabel: '📍 ทุกตำบล',
+        allVillageValue: '',
+        allVillageLabel: '🏘️ ทุกหมู่บ้าน',
+        resetSub: false,
+        resetVillage: true
+      });
+      renderHouseCoordsList();
+    }
+
+    function renderHouseCoordsList() {
+      const listEl = document.getElementById('hcCoordsHouseList');
+      const countEl = document.getElementById('hcCoordsListCount');
+      if (!listEl) return;
+
+      const hcFilter = document.getElementById('hcCoordsFilterHealthCenter')?.value || '';
+      const subFilter = normalizeThaiStr(document.getElementById('hcCoordsFilterSubdistrict')?.value || '');
+      const villageFilter = document.getElementById('hcCoordsFilterVillage')?.value || '';
+      const vSel = parseDashVillageSelection(villageFilter);
+      const q = normalizeThaiStr(document.getElementById('hcCoordsSearchInput')?.value || '').toLowerCase();
+
+      const scoped = getFilteredPersonsForUser();
+      const grouped = new Map();
+
+      scoped.forEach(p => {
+        const pHc = String(p.pcucodeperson || '').trim();
+        const pSub = normalizeThaiStr(p.subdistrict || '');
+        const pVil = normalizeDashVillageNo(p.village_no);
+        const pHouse = String(p.house_no || '').trim();
+        if (!pHouse) return;
+
+        if (hcFilter && pHc !== hcFilter) return;
+        if (subFilter && pSub !== subFilter) return;
+        if (vSel) {
+          if (pVil !== vSel.villageNo || (vSel.subdistrict && pSub !== vSel.subdistrict)) return;
+        }
+
+        const key = `${pHc}::${pSub}::${pVil}::${pHouse}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            key,
+            pcucodeperson: pHc,
+            house_no: pHouse,
+            village_no: pVil,
+            subdistrict: pSub,
+            lat: p.lat,
+            lng: p.lng,
+            osm_name: p.osm_name || '',
+            names: [],
+            rows: []
+          });
+        }
+        const g = grouped.get(key);
+        g.rows.push(p);
+        if (p.fullname && g.names.length < 3 && !g.names.includes(p.fullname)) {
+          g.names.push(p.fullname);
+        }
+        if ((g.lat == null || g.lng == null) && p.lat != null && p.lng != null) {
+          g.lat = p.lat;
+          g.lng = p.lng;
+        }
+        if (!g.osm_name && p.osm_name) g.osm_name = p.osm_name;
+      });
+
+      let houses = Array.from(grouped.values());
+      if (q) {
+        houses = houses.filter(h =>
+          h.house_no.toLowerCase().includes(q) ||
+          h.names.some(n => normalizeThaiStr(n).toLowerCase().includes(q)) ||
+          normalizeThaiStr(h.osm_name).toLowerCase().includes(q)
+        );
+      }
+
+      houses.sort((a, b) => {
+        const va = parseInt(a.village_no, 10) || 999;
+        const vb = parseInt(b.village_no, 10) || 999;
+        if (va !== vb) return va - vb;
+        return a.house_no.localeCompare(b.house_no, 'th', { numeric: true });
+      });
+
+      houseCoordsGroupedMap = new Map(houses.map(h => [h.key, h]));
+      if (countEl) countEl.innerText = `${houses.length.toLocaleString()} หลัง`;
+
+      if (houses.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">ไม่พบข้อมูลบ้านตามเงื่อนไขที่เลือก (หรือลองกด "เพิ่มบ้านหลังใหม่")</div>`;
+        return;
+      }
+
+      const displayLimit = 120;
+      const shown = houses.slice(0, displayLimit);
+      listEl.innerHTML = shown.map(h => {
+        const isSelected = h.key === houseCoordsSelectedKey;
+        const hasGps = Number.isFinite(Number(h.lat)) && Number.isFinite(Number(h.lng)) && Number(h.lat) !== 0;
+        const gpsBadge = hasGps
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">📍 ${Number(h.lat).toFixed(5)}, ${Number(h.lng).toFixed(5)}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">⚠️ ยังไม่มีพิกัด</span>`;
+        const rowCls = isSelected ? 'bg-teal-50 border-l-4 border-l-teal-600' : 'hover:bg-slate-50';
+        const safeKey = h.key.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="selectExistingHouseForCoords('${safeKey}')" class="w-full text-left p-3 transition flex flex-col gap-1 ${rowCls}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">🏠 บ้านเลขที่ ${h.house_no} ม.${h.village_no || '-'} ต.${h.subdistrict || '-'}</span>
+              ${gpsBadge}
+            </div>
+            <div class="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1">
+              <span class="truncate">ผู้อาศัย (${h.rows.length} คน): ${h.names.join(', ') || '-'}</span>
+              <span>รหัสหน่วย: ${h.pcucodeperson}</span>
+            </div>
+          </button>
+        `;
+      }).join('') + (houses.length > displayLimit
+        ? `<div class="p-2.5 text-center text-[11px] text-slate-500 bg-slate-50">แสดง ${displayLimit} จาก ${houses.length.toLocaleString()} หลัง — กรุณาพิมพ์ค้นหาบ้านเลขที่หรือเลือกหมู่บ้านเพื่อกรองให้แคบลง</div>`
+        : '');
+    }
+
+    function selectExistingHouseForCoords(houseKey) {
+      const h = houseCoordsGroupedMap.get(houseKey);
+      if (!h) return;
+      houseCoordsSelectedKey = houseKey;
+      renderHouseCoordsList();
+
+      const box = document.getElementById('hcCoordsSelectedBox');
+      if (box) {
+        const hasGps = Number.isFinite(Number(h.lat)) && Number.isFinite(Number(h.lng)) && Number(h.lat) !== 0;
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="font-bold text-teal-900">✅ เลือกบ้านแล้ว: บ้านเลขที่ ${h.house_no} ม.${h.village_no} ต.${h.subdistrict} (${h.rows.length} รายในบ้านนี้)</div>
+          <div class="text-teal-800">พิกัดเดิม: ${hasGps ? `${Number(h.lat).toFixed(6)}, ${Number(h.lng).toFixed(6)}` : 'ยังไม่มีพิกัดเดิม'} — กำหนดพิกัดใหม่ด้านขวาแล้วกดบันทึกเพื่ออัปเดตแทนพิกัดเดิม</div>
+        `;
+      }
+
+      if (Number.isFinite(Number(h.lat)) && Number.isFinite(Number(h.lng)) && Number(h.lat) !== 0) {
+        setHouseCoordsPin(Number(h.lat), Number(h.lng), true);
+      }
+    }
+
+    function populateNewHouseLocationFields() {
+      const vEl = document.getElementById('hcNewVillageNo');
+      const sEl = document.getElementById('hcNewSubdistrict');
+      const hcEl = document.getElementById('hcNewHealthCenter');
+      if (!vEl || !sEl || !hcEl) return;
+
+      const userHc = (!isDistrictWideUser() && currentUser)
+        ? (currentUser.hcode || getHCodeByName(normalizeThaiStr(currentUser.unit || '')))
+        : '';
+      const scopedLocs = getLocationEntriesForHealthCenter(userHc);
+      const villages = [...new Set(scopedLocs.map(l => l.villageNo))].sort((a, b) => a - b);
+      vEl.innerHTML = villages.map(v => `<option value="${v}">หมู่ที่ ${v}</option>`).join('');
+      onNewHouseVillageChange();
+    }
+
+    function onNewHouseVillageChange() {
+      const vNum = parseInt(document.getElementById('hcNewVillageNo')?.value || '0', 10);
+      const sEl = document.getElementById('hcNewSubdistrict');
+      if (!sEl) return;
+      const userHc = (!isDistrictWideUser() && currentUser)
+        ? (currentUser.hcode || getHCodeByName(normalizeThaiStr(currentUser.unit || '')))
+        : '';
+      const scopedLocs = getLocationEntriesForHealthCenter(userHc);
+      let subs = [...new Set(scopedLocs.filter(l => l.villageNo === vNum).map(l => l.subdistrict))];
+      if (subs.length === 0) subs = [...new Set(scopedLocs.map(l => l.subdistrict))];
+      sEl.innerHTML = subs.map(s => `<option value="${s}">ต.${s}</option>`).join('');
+      onNewHouseSubdistrictChange();
+    }
+
+    function onNewHouseSubdistrictChange() {
+      const vNum = parseInt(document.getElementById('hcNewVillageNo')?.value || '0', 10);
+      const sub = normalizeThaiStr(document.getElementById('hcNewSubdistrict')?.value || '');
+      const hcEl = document.getElementById('hcNewHealthCenter');
+      if (!hcEl) return;
+
+      const userHc = (!isDistrictWideUser() && currentUser)
+        ? (currentUser.hcode || getHCodeByName(normalizeThaiStr(currentUser.unit || '')))
+        : '';
+      const scopedLocs = getLocationEntriesForHealthCenter(userHc);
+      let matches = scopedLocs.filter(l => normalizeThaiStr(l.subdistrict) === sub && l.villageNo === vNum);
+      if (matches.length === 0) matches = scopedLocs.filter(l => normalizeThaiStr(l.subdistrict) === sub);
+
+      const uniqueCenters = [];
+      const seen = new Set();
+      matches.forEach(m => {
+        const code = m.hcode || getHCodeByName(m.healthCenter) || '';
+        const name = m.healthCenter || getHNameByCode(code) || '';
+        const key = code || name;
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          uniqueCenters.push({ code, name });
+        }
+      });
+
+      hcEl.innerHTML = uniqueCenters.map(c => `<option value="${c.code}">${c.code} - ${c.name}</option>`).join('');
+      hcEl.disabled = uniqueCenters.length <= 1 || Boolean(userHc);
+    }
+
+    function initHouseCoordsMap() {
+      const mapEl = document.getElementById('houseCoordsMap');
+      if (!mapEl || typeof L === 'undefined') return;
+      if (!houseCoordsMap) {
+        houseCoordsMap = L.map('houseCoordsMap').setView([6.8300, 100.9100], 12);
+        L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+          maxZoom: 20,
+          subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+        }).addTo(houseCoordsMap);
+
+        houseCoordsMap.on('click', e => {
+          setHouseCoordsPin(e.latlng.lat, e.latlng.lng, false);
+        });
+      }
+    }
+
+    function setHouseCoordsPin(lat, lng, centerMap = true) {
+      const latNum = Number(lat);
+      const lngNum = Number(lng);
+      if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
+      const latIn = document.getElementById('hcInputLat');
+      const lngIn = document.getElementById('hcInputLng');
+      if (latIn) latIn.value = latNum.toFixed(6);
+      if (lngIn) lngIn.value = lngNum.toFixed(6);
+
+      if (!houseCoordsMap) initHouseCoordsMap();
+      if (houseCoordsMap) {
+        if (!houseCoordsMarker) {
+          houseCoordsMarker = L.marker([latNum, lngNum], { draggable: true }).addTo(houseCoordsMap);
+          houseCoordsMarker.on('dragend', () => {
+            const pos = houseCoordsMarker.getLatLng();
+            if (latIn) latIn.value = pos.lat.toFixed(6);
+            if (lngIn) lngIn.value = pos.lng.toFixed(6);
+          });
+        } else {
+          houseCoordsMarker.setLatLng([latNum, lngNum]);
+        }
+        if (centerMap) {
+          houseCoordsMap.setView([latNum, lngNum], 17);
+        }
+      }
+    }
+
+    function onHouseCoordsManualInput() {
+      const lat = parseFloat(document.getElementById('hcInputLat')?.value);
+      const lng = parseFloat(document.getElementById('hcInputLng')?.value);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= 4 && lat <= 21 && lng >= 95 && lng <= 106) {
+        setHouseCoordsPin(lat, lng, true);
+      }
+    }
+
+    function getCurrentHouseCoordsGPS() {
+      if (!navigator.geolocation) {
+        Swal.fire({ icon: 'error', title: 'ไม่รองรับ GPS', text: 'เบราว์เซอร์นี้ไม่รองรับการดึงพิกัด GPS' });
+        return;
+      }
+      showLoading('กำลังดึงพิกัด GPS ปัจจุบัน...');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          hideLoading();
+          setHouseCoordsPin(pos.coords.latitude, pos.coords.longitude, true);
+        },
+        err => {
+          hideLoading();
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถดึงพิกัด GPS ได้', text: err.message });
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    }
+
+    async function saveHouseCoordinates() {
+      const lat = parseFloat(document.getElementById('hcInputLat')?.value);
+      const lng = parseFloat(document.getElementById('hcInputLng')?.value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 4 || lat > 21 || lng < 95 || lng > 106) {
+        Swal.fire({ icon: 'warning', title: 'พิกัดไม่ถูกต้อง', text: 'กรุณาระบุหรือปักหมุดพิกัด GPS ในประเทศไทย (Lat 4-21, Lng 95-106)' });
+        return;
+      }
+
+      const latRounded = Number(lat.toFixed(6));
+      const lngRounded = Number(lng.toFixed(6));
+
+      if (houseCoordsMode === 'existing') {
+        const h = houseCoordsGroupedMap.get(houseCoordsSelectedKey);
+        if (!h || !h.rows || h.rows.length === 0) {
+          Swal.fire({ icon: 'warning', title: 'ยังไม่ได้เลือกบ้าน', text: 'กรุณาคลิกเลือกบ้านจากรายการด้านซ้ายก่อนบันทึก' });
+          return;
+        }
+        showLoading(`กำลังอัปเดตพิกัดบ้านเลขที่ ${h.house_no} (${h.rows.length} ราย)...`);
+        try {
+          h.rows.forEach(r => {
+            r.lat = latRounded;
+            r.lng = lngRounded;
+          });
+          await savePersonsToIDB(personsData);
+          await upsertPersonsToSupabase(h.rows);
+          hideLoading();
+          renderHouseCoordsList();
+          selectExistingHouseForCoords(h.key);
+          Swal.fire({
+            icon: 'success',
+            title: 'อัปเดตพิกัดบ้านเรียบร้อย!',
+            text: `บ้านเลขที่ ${h.house_no} ม.${h.village_no} ต.${h.subdistrict} (${h.rows.length} ราย) -> ${latRounded}, ${lngRounded}`,
+            timer: 2200,
+            showConfirmButton: false
+          });
+        } catch (err) {
+          hideLoading();
+          Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message });
+        }
+      } else {
+        const villageNo = parseInt(document.getElementById('hcNewVillageNo')?.value || '0', 10);
+        const subdistrict = normalizeThaiStr(document.getElementById('hcNewSubdistrict')?.value || '');
+        const hcode = String(document.getElementById('hcNewHealthCenter')?.value || '').trim();
+        const houseNo = String(document.getElementById('hcNewHouseNo')?.value || '').trim();
+        const ownerName = String(document.getElementById('hcNewOwnerName')?.value || '').trim() || `บ้านเลขที่ ${houseNo}`;
+        const osmName = String(document.getElementById('hcNewOsmName')?.value || '').trim();
+
+        if (!houseNo || !villageNo || !subdistrict || !hcode) {
+          Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบ', text: 'กรุณากรอกบ้านเลขที่ หมู่ที่ ตำบล และสถานพยาบาลให้ครบถ้วน' });
+          return;
+        }
+
+        const newRow = {
+          pcucodeperson: hcode,
+          pid: 'H' + Date.now().toString().slice(-8),
+          cid: null,
+          fullname: ownerName,
+          gender: null,
+          dob: null,
+          age_year: null,
+          age_group: 'ไม่ระบุ',
+          occupation: null,
+          residence_type: 'พิกัดบ้านเพิ่มเติม',
+          house_no: houseNo,
+          village_no: villageNo,
+          subdistrict: subdistrict,
+          district: 'เทพา',
+          province: 'สงขลา',
+          lat: latRounded,
+          lng: lngRounded,
+          osm_name: osmName || null
+        };
+
+        showLoading(`กำลังบันทึกบ้านหลังใหม่ ${houseNo} ม.${villageNo} ต.${subdistrict}...`);
+        try {
+          personsData.push(newRow);
+          await savePersonsToIDB(personsData);
+          await upsertPersonsToSupabase([newRow]);
+          hideLoading();
+          if (typeof updatePersonTotalBadge === 'function') updatePersonTotalBadge();
+          document.getElementById('hcNewHouseNo').value = '';
+          document.getElementById('hcNewOwnerName').value = '';
+          renderHouseCoordsList();
+          Swal.fire({
+            icon: 'success',
+            title: 'บันทึกบ้านหลังใหม่เรียบร้อย!',
+            text: `บ้านเลขที่ ${houseNo} ม.${villageNo} ต.${subdistrict} (${latRounded}, ${lngRounded})`,
+            timer: 2200,
+            showConfirmButton: false
+          });
+        } catch (err) {
+          hideLoading();
+          Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message });
+        }
       }
     }
 
