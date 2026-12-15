@@ -1023,7 +1023,7 @@
             </select>
 
             <!-- Filter Map by Health Center -->
-            <select id="mapFilterHealthCenter" onchange="renderMapMarkers(true)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+            <select id="mapFilterHealthCenter" onchange="onMapHealthCenterFilterChange()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
               <option value="">🏥 ทุกสถานพยาบาล</option>
               <option value="09491">09491 - รพ.สต.ตูหยง</option>
               <option value="09492">09492 - รพ.สต.ตาแปด</option>
@@ -1043,7 +1043,7 @@
             </select>
 
             <!-- Filter Map by Subdistrict -->
-            <select id="mapFilterSubdistrict" onchange="renderMapMarkers(true)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+            <select id="mapFilterSubdistrict" onchange="onMapSubdistrictFilterChange()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
               <option value="">📍 ทุกตำบล</option>
               <option value="เทพา">ต.เทพา</option>
               <option value="ปากบาง">ต.ปากบาง</option>
@@ -1052,6 +1052,11 @@
               <option value="ท่าม่วง">ต.ท่าม่วง</option>
               <option value="วังใหญ่">ต.วังใหญ่</option>
               <option value="สะกอม">ต.สะกอม</option>
+            </select>
+
+            <!-- Filter Map by Village -->
+            <select id="mapFilterVillage" onchange="renderMapMarkers(true)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+              <option value="">🏘️ ทุกหมู่บ้าน</option>
             </select>
 
             <span id="mapMarkerCountBadge" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200">0 ราย</span>
@@ -1115,7 +1120,7 @@
 
               <!-- Filter Health Center (เลือกดูเฉพาะรายสถานพยาบาล) -->
               <div>
-                <select id="patientFilterHealthCenter" onchange="filterPatientTable()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
+                <select id="patientFilterHealthCenter" onchange="onPatientHealthCenterFilterChange()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500 font-medium">
                   <option value="">🏥 ทุกสถานพยาบาล (ทุก รพ.สต./PCU)</option>
                   <option value="09491">09491 - รพ.สต.ตูหยง</option>
                   <option value="09492">09492 - รพ.สต.ตาแปด</option>
@@ -1137,7 +1142,7 @@
 
               <!-- Filter Subdistrict -->
               <div>
-                <select id="patientFilterSubdistrict" onchange="filterPatientTable()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500">
+                <select id="patientFilterSubdistrict" onchange="onPatientSubdistrictFilterChange()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-teal-500">
                   <option value="">📍 ทุกตำบล</option>
                   <option value="เทพา">ต.เทพา</option>
                   <option value="ปากบาง">ต.ปากบาง</option>
@@ -5194,8 +5199,11 @@
         document.getElementById('patientTableScopeNotice').innerText = 'ข้อมูลระดับอำเภอเทพา (PDPA Protected)';
       }
 
-      if (typeof syncPatientHealthCenterFilterLock === 'function') syncPatientHealthCenterFilterLock();
+      if (typeof syncDashboardSubdistrictFilterOptions === 'function') syncDashboardSubdistrictFilterOptions();
       if (typeof syncDashboardVillageFilterOptions === 'function') syncDashboardVillageFilterOptions(false);
+      if (typeof syncPatientHealthCenterFilterLock === 'function') syncPatientHealthCenterFilterLock();
+      if (typeof syncMapFilterDropdowns === 'function') syncMapFilterDropdowns(false, false);
+      if (typeof syncEventSubdistrictFilterOptions === 'function') syncEventSubdistrictFilterOptions();
       applyDashboardFilters();
       renderPatientTable();
       if (typeof renderDiseaseControlView === 'function') renderDiseaseControlView();
@@ -6165,6 +6173,143 @@
       return parsed.subdistrict
         ? `ม.${parsed.villageNo} ต.${parsed.subdistrict}`
         : `หมู่ที่ ${parsed.villageNo}`;
+    }
+
+    const TDDS_SUBDISTRICT_ORDER = ['เทพา', 'ปากบาง', 'เกาะสะบ้า', 'ลำไพล', 'ท่าม่วง', 'วังใหญ่', 'สะกอม'];
+
+    function isDistrictWideUser() {
+      if (!currentUser) return true;
+      const userUnit = normalizeThaiStr(currentUser.unit || '');
+      return currentUser.role === 'admin' || userUnit === 'สสอ.เทพา' || userUnit === 'รพ.เทพา' || currentUser.hcode === '00860' || currentUser.hcode === '11390';
+    }
+
+    function getLocationEntriesForHealthCenter(hcFilterVal = '') {
+      const allLocs = (typeof locationMasterData !== 'undefined' && Array.isArray(locationMasterData)) ? locationMasterData : [];
+      const cleanHc = normalizeThaiStr(hcFilterVal || '');
+      const isDistrictAll = !cleanHc || cleanHc === 'all' || cleanHc === '00860' || cleanHc === '11390' || cleanHc === 'สสอ.เทพา' || cleanHc === 'รพ.เทพา';
+      if (isDistrictAll) return allLocs;
+      const targetCode = /^\d{5}$/.test(cleanHc) ? cleanHc : (getHCodeByName(cleanHc) || '');
+      const targetName = normalizeThaiStr(getHNameByCode(targetCode) || cleanHc);
+      return allLocs.filter(loc => {
+        const locCode = String(loc.hcode || getHCodeByName(loc.healthCenter) || '').trim();
+        const locName = normalizeThaiStr(loc.healthCenter || '');
+        return (targetCode && locCode === targetCode) || (targetName && locName === targetName);
+      });
+    }
+
+    function syncLocationScopedFilters({
+      hcElId = null,
+      subElId,
+      villageElId = null,
+      allSubValue = '',
+      allSubLabel = '📍 ทุกตำบล',
+      allVillageValue = '',
+      allVillageLabel = '🏘️ ทุกหมู่บ้าน',
+      resetSub = false,
+      resetVillage = false,
+      optionClass = ''
+    }) {
+      const hcEl = hcElId ? document.getElementById(hcElId) : null;
+      const subEl = subElId ? document.getElementById(subElId) : null;
+      const villageEl = villageElId ? document.getElementById(villageElId) : null;
+
+      let effectiveHc = hcEl ? (hcEl.value || '') : '';
+      if (currentUser && !isDistrictWideUser()) {
+        const uCode = currentUser.hcode || getHCodeByName(normalizeThaiStr(currentUser.unit || ''));
+        effectiveHc = uCode || normalizeThaiStr(currentUser.unit || '');
+        if (hcEl) {
+          if (uCode) hcEl.value = uCode;
+          hcEl.disabled = true;
+        }
+      } else if (hcEl) {
+        if (hcEl.disabled) hcEl.value = '';
+        hcEl.disabled = false;
+        effectiveHc = hcEl.value || '';
+      }
+
+      const scopedLocs = getLocationEntriesForHealthCenter(effectiveHc);
+      const subSet = new Set();
+      scopedLocs.forEach(loc => {
+        const s = normalizeThaiStr(loc.subdistrict || '');
+        if (s) subSet.add(s);
+      });
+      const subList = (subSet.size > 0 ? Array.from(subSet) : TDDS_SUBDISTRICT_ORDER).sort((a, b) => {
+        const ia = TDDS_SUBDISTRICT_ORDER.indexOf(a);
+        const ib = TDDS_SUBDISTRICT_ORDER.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      const optClsAttr = optionClass ? ` class="${optionClass}"` : '';
+
+      if (subEl) {
+        const prevSub = resetSub ? allSubValue : (subEl.value || allSubValue);
+        const subDefaultLabel = subList.length === 1 && effectiveHc
+          ? `📍 ทั้งหมดในความรับผิดชอบ (ต.${subList[0]})`
+          : (subList.length < 7 && effectiveHc ? `📍 ทุกตำบลในเขต (${subList.length} ตำบล)` : allSubLabel);
+        subEl.innerHTML = `<option value="${allSubValue}"${optClsAttr}>${subDefaultLabel}</option>` +
+          subList.map(s => `<option value="${s}"${optClsAttr}>ต.${s}</option>`).join('');
+        subEl.value = (prevSub !== allSubValue && subList.includes(normalizeThaiStr(prevSub)))
+          ? normalizeThaiStr(prevSub)
+          : allSubValue;
+      }
+
+      if (villageEl) {
+        const selectedSub = subEl ? (subEl.value || allSubValue) : allSubValue;
+        const isAllSub = !selectedSub || selectedSub === allSubValue;
+        const prevVillage = resetVillage ? allVillageValue : (villageEl.value || allVillageValue);
+
+        const vMap = new Map();
+        scopedLocs.forEach(loc => {
+          const s = normalizeThaiStr(loc.subdistrict || '');
+          const v = normalizeDashVillageNo(loc.villageNo);
+          if (!s || !v) return;
+          if (!isAllSub && s !== normalizeThaiStr(selectedSub)) return;
+          const key = `${s}::${v}`;
+          if (!vMap.has(key)) vMap.set(key, { key, subdistrict: s, villageNo: v });
+        });
+
+        const vEntries = Array.from(vMap.values()).sort((a, b) => {
+          const sa = TDDS_SUBDISTRICT_ORDER.indexOf(a.subdistrict);
+          const sb = TDDS_SUBDISTRICT_ORDER.indexOf(b.subdistrict);
+          if (sa !== sb) return (sa === -1 ? 99 : sa) - (sb === -1 ? 99 : sb);
+          return (parseInt(a.villageNo, 10) || 999) - (parseInt(b.villageNo, 10) || 999);
+        });
+
+        let vDefaultLabel = allVillageLabel;
+        if (!isAllSub) {
+          vDefaultLabel = `🏘️ ทุกหมู่บ้านใน ต.${selectedSub} (${vEntries.length} หมู่)`;
+        } else if (effectiveHc && vEntries.length > 0) {
+          vDefaultLabel = `🏘️ ทุกหมู่บ้านในเขต (${vEntries.length} หมู่)`;
+        }
+
+        villageEl.innerHTML = `<option value="${allVillageValue}"${optClsAttr}>${vDefaultLabel}</option>` +
+          vEntries.map(item => {
+            const label = isAllSub ? `หมู่ที่ ${item.villageNo} (ต.${item.subdistrict})` : `หมู่ที่ ${item.villageNo}`;
+            return `<option value="${item.key}"${optClsAttr}>${label}</option>`;
+          }).join('');
+
+        const hasPrev = prevVillage !== allVillageValue && vEntries.some(item => item.key === prevVillage);
+        villageEl.value = hasPrev ? prevVillage : allVillageValue;
+      }
+    }
+
+    function syncDashboardSubdistrictFilterOptions() {
+      syncLocationScopedFilters({
+        subElId: 'dashSubdistrictFilter',
+        allSubValue: 'all',
+        allSubLabel: 'ทุกตำบล (7 ตำบล)',
+        resetSub: false,
+        optionClass: 'text-slate-800'
+      });
+    }
+
+    function syncEventSubdistrictFilterOptions() {
+      syncLocationScopedFilters({
+        subElId: 'evtSubdistrictFilter',
+        allSubValue: 'all',
+        allSubLabel: '📍 ทุกตำบล (อ.เทพา)',
+        resetSub: false
+      });
     }
 
     function syncDashboardVillageFilterOptions(resetSelection = false) {
@@ -8172,6 +8317,30 @@
       });
     }
 
+    function syncMapFilterDropdowns(resetSub = false, resetVillage = false) {
+      syncLocationScopedFilters({
+        hcElId: 'mapFilterHealthCenter',
+        subElId: 'mapFilterSubdistrict',
+        villageElId: 'mapFilterVillage',
+        allSubValue: '',
+        allSubLabel: '📍 ทุกตำบล',
+        allVillageValue: '',
+        allVillageLabel: '🏘️ ทุกหมู่บ้าน',
+        resetSub,
+        resetVillage
+      });
+    }
+
+    function onMapHealthCenterFilterChange() {
+      syncMapFilterDropdowns(true, true);
+      renderMapMarkers(true);
+    }
+
+    function onMapSubdistrictFilterChange() {
+      syncMapFilterDropdowns(false, true);
+      renderMapMarkers(true);
+    }
+
     function renderMapMarkers(fitToFiltered = false) {
       if (!fullMap) return;
 
@@ -8182,6 +8351,7 @@
       const periodFilter = document.getElementById('mapFilterPeriod')?.value || 'all';
       const hcFilter = document.getElementById('mapFilterHealthCenter')?.value || '';
       const subFilter = document.getElementById('mapFilterSubdistrict')?.value || '';
+      const villageFilter = document.getElementById('mapFilterVillage')?.value || '';
       const now = new Date();
 
       if (hcFilter) {
@@ -8193,6 +8363,16 @@
       }
       if (subFilter) {
         list = list.filter(p => normalizeThaiStr(p.subdistrict) === normalizeThaiStr(subFilter));
+      }
+      if (villageFilter) {
+        const vSel = parseDashVillageSelection(villageFilter);
+        if (vSel) {
+          list = list.filter(p => {
+            const pV = normalizeDashVillageNo(p.villageNo);
+            const pS = normalizeThaiStr(p.subdistrict || '');
+            return pV === vSel.villageNo && (!vSel.subdistrict || pS === vSel.subdistrict);
+          });
+        }
       }
 
       const plottedCoords = [];
@@ -8799,19 +8979,32 @@
       filterPatientTable();
     }
 
+    function syncPatientSubdistrictAndVillageOptions(resetSub = false, resetVillage = false) {
+      syncLocationScopedFilters({
+        hcElId: 'patientFilterHealthCenter',
+        subElId: 'patientFilterSubdistrict',
+        villageElId: 'patientFilterVillage',
+        allSubValue: '',
+        allSubLabel: '📍 ทุกตำบล',
+        allVillageValue: '',
+        allVillageLabel: '🏘️ ทุกหมู่บ้าน',
+        resetSub,
+        resetVillage
+      });
+    }
+
+    function onPatientHealthCenterFilterChange() {
+      syncPatientSubdistrictAndVillageOptions(true, true);
+      filterPatientTable();
+    }
+
+    function onPatientSubdistrictFilterChange() {
+      syncPatientSubdistrictAndVillageOptions(false, true);
+      filterPatientTable();
+    }
+
     function syncPatientHealthCenterFilterLock() {
-      const hcFilterEl = document.getElementById('patientFilterHealthCenter');
-      if (!hcFilterEl) return;
-      const userUnit = currentUser ? normalizeThaiStr(currentUser.unit) : '';
-      const isAllUnitUser = currentUser && (currentUser.role === 'admin' || userUnit === 'สสอ.เทพา' || userUnit === 'รพ.เทพา');
-      if (currentUser && !isAllUnitUser) {
-        const uCode = currentUser.hcode || getHCodeByName(userUnit);
-        if (uCode) hcFilterEl.value = uCode;
-        hcFilterEl.disabled = true;
-      } else {
-        if (hcFilterEl.disabled) hcFilterEl.value = '';
-        hcFilterEl.disabled = false;
-      }
+      syncPatientSubdistrictAndVillageOptions(false, false);
     }
 
     function formatPatientNotifiedDisplay(p) {
@@ -8863,10 +9056,17 @@
         list = list.filter(p => normalizeThaiStr(p.subdistrict) === sub);
       }
 
-      // 4. กรองหมู่ที่ (Village Filter)
+      // 4. กรองหมู่ที่ (Village Filter - รองรับทั้งรูปแบบ "ตำบล::หมู่ที่" และเลขหมู่)
       const village = document.getElementById('patientFilterVillage')?.value;
       if (village) {
-        list = list.filter(p => String(p.villageNo).trim() === String(village).trim());
+        const vSel = parseDashVillageSelection(village);
+        if (vSel) {
+          list = list.filter(p => {
+            const pV = normalizeDashVillageNo(p.villageNo);
+            const pS = normalizeThaiStr(p.subdistrict || '');
+            return pV === vSel.villageNo && (!vSel.subdistrict || pS === vSel.subdistrict);
+          });
+        }
       }
 
       // 5. กรองตามวันที่แจ้ง (Notified Date Filter: เริ่มต้น - สิ้นสุด)
