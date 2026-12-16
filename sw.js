@@ -10,7 +10,7 @@
  *  - Tile maps (OSM)     → Cache-first with 7-day expiry
  */
 
-const CACHE_VERSION = 'v3.0';
+const CACHE_VERSION = 'v3.2';
 const STATIC_CACHE  = `tdds-static-${CACHE_VERSION}`;
 const CDN_CACHE     = `tdds-cdn-${CACHE_VERSION}`;
 const FONT_CACHE    = `tdds-fonts-${CACHE_VERSION}`;
@@ -22,6 +22,8 @@ const PRECACHE_ASSETS = [
   './manifest.json',
   './icons/icon-192x192.png',
   './icons/icon-512x512.png',
+  './icons/tdds-logo.png',
+  './icons/favicon-32x32.png',
 ];
 
 // CDN URLs ที่ต้อง cache (scripts & styles)
