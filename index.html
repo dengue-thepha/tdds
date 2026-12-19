@@ -2110,13 +2110,12 @@
                     <tr>
                       <th class="px-3 py-2.5">ระยะทาง</th>
                       <th class="px-3 py-2.5">บ้านเลขที่/หมู่</th>
-                      <th class="px-3 py-2.5">ชื่อ-สกุล</th>
-                      <th class="px-3 py-2.5">เพศ/อายุ</th>
+                      <th class="px-3 py-2.5 text-center">จำนวนคนในบ้าน</th>
                       <th class="px-3 py-2.5">อสม.รับผิดชอบ</th>
                     </tr>
                   </thead>
                   <tbody id="personRadiusResultTbody" class="divide-y divide-slate-100">
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">กรุณาเลือกผู้ป่วยหรือระบุพิกัด แล้วกดปุ่มค้นหารัศมี 100 เมตร</td></tr>
+                    <tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">กรุณาเลือกผู้ป่วยหรือระบุพิกัด แล้วกดปุ่มค้นหารัศมี 100 เมตร</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -18217,17 +18216,38 @@ ${topHcText}${noteBlock}
       if (tbody) {
         tbody.innerHTML = '';
         if (matches.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ไม่พบบ้าน/ประชากรในรัศมี ${radiusM} เมตร (ตรวจสอบว่านำเข้าข้อมูลตาราง person ของพื้นที่นี้แล้ว)</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">ไม่พบบ้าน/ประชากรในรัศมี ${radiusM} เมตร (ตรวจสอบว่านำเข้าข้อมูลตาราง person ของพื้นที่นี้แล้ว)</td></tr>`;
         } else {
-          matches.slice(0, 300).forEach(m => {
+          const houseMap = new Map();
+          matches.forEach(m => {
+            const hKey = `${m.pcucodeperson || ''}::${m.house_no || ''}::${m.village_no || ''}::${m.subdistrict || ''}`;
+            if (!houseMap.has(hKey)) {
+              houseMap.set(hKey, {
+                distance_m: m.distance_m,
+                house_no: m.house_no || '-',
+                village_no: m.village_no || '-',
+                subdistrict: m.subdistrict || '-',
+                personCount: 0,
+                osm_name: m.osm_name || ''
+              });
+            }
+            const h = houseMap.get(hKey);
+            h.personCount += 1;
+            if (m.distance_m < h.distance_m) h.distance_m = m.distance_m;
+            if (!h.osm_name && m.osm_name) h.osm_name = m.osm_name;
+          });
+
+          const houses = Array.from(houseMap.values()).sort((a, b) => a.distance_m - b.distance_m);
+          houses.slice(0, 300).forEach(h => {
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50';
             tr.innerHTML = `
-              <td class="px-3 py-2 font-bold text-rose-700 whitespace-nowrap">${m.distance_m.toFixed(1)} ม.</td>
-              <td class="px-3 py-2 whitespace-nowrap">${m.house_no || '-'} ม.${m.village_no || '-'} ต.${m.subdistrict || '-'}</td>
-              <td class="px-3 py-2 font-semibold text-slate-800">${m.fullname || '-'}</td>
-              <td class="px-3 py-2 whitespace-nowrap">${m.gender || '-'} / ${m.age_year ?? '-'} ปี</td>
-              <td class="px-3 py-2">${m.osm_name || '-'}</td>
+              <td class="px-3 py-2 font-bold text-rose-700 whitespace-nowrap">${h.distance_m.toFixed(1)} ม.</td>
+              <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">${h.house_no} ม.${h.village_no} ต.${h.subdistrict}</td>
+              <td class="px-3 py-2 text-center whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200">${h.personCount.toLocaleString()} คน</span>
+              </td>
+              <td class="px-3 py-2">${h.osm_name || '-'}</td>
             `;
             tbody.appendChild(tr);
           });
