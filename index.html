@@ -540,6 +540,12 @@
             <span>แนวโน้มการระบาด 10 ปี (อำเภอ)</span>
           </button>
 
+          <!-- Menu: Weekly Surveillance Matrix Report (รายงานจำนวนผู้ป่วยรายสัปดาห์) -->
+          <button onclick="navigateTo('weekly-report')" id="menu-weekly-report" class="sidebar-menu-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 hover:bg-teal-50/70 transition">
+            <span class="w-5 text-center text-base">📅</span>
+            <span>รายงานผู้ป่วยรายสัปดาห์</span>
+          </button>
+
           <!-- Menu: Public Event & Disease Report (Hidden in Sidebar for Clean Dashboard) -->
           <button onclick="openPublicEventModal()" id="menu-event-report" class="sidebar-menu-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-rose-700 hover:bg-rose-50/70 transition">
             <span class="w-5 text-center text-base">🚨</span>
@@ -2665,6 +2671,120 @@
               <tbody id="dtTrendTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW: WEEKLY SURVEILLANCE MATRIX REPORT (รายงานรายสัปดาห์)    -->
+      <!-- ============================================================ -->
+      <section id="view-weekly-report" class="view-panel hidden space-y-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span class="text-lg">📅</span>
+                <span>รายงานจำนวนผู้ป่วยโรคไข้เลือดออกรายสัปดาห์ (สัปดาห์ที่ 1 – 53)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                ตารางเฝ้าระวังการระบาดรายสัปดาห์พร้อมแถบสีสถานะต่อเนื่อง (แดง 0-14 วัน • เหลือง 15-28 วัน • เขียว พ้น 28 วัน) จำแนกรายสถานพยาบาล ตำบล และหมู่บ้าน
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportWeeklyMatrixExcel()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                <span>📥</span>
+                <span>ส่งออก Excel (พร้อมสี)</span>
+              </button>
+              <button type="button" onclick="printWeeklyMatrixReport()" class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                <span>🖨️</span>
+                <span>พิมพ์ตาราง</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode Switcher (3 Modes matching user screenshots) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" id="weeklyModeBtn-hc" onclick="setWeeklyReportMode('hc')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-teal-600 text-white border-teal-600 shadow-xs">
+              <span>🏥</span>
+              <span>รายสถานบริการ (13 แห่ง)</span>
+            </button>
+            <button type="button" id="weeklyModeBtn-sub" onclick="setWeeklyReportMode('sub')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+              <span>📍</span>
+              <span>รายตำบล (7 ตำบล)</span>
+            </button>
+            <button type="button" id="weeklyModeBtn-village" onclick="setWeeklyReportMode('village')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+              <span>🏘️</span>
+              <span>รายหมู่บ้าน (67 หมู่บ้าน)</span>
+            </button>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-bold text-slate-700">ปี พ.ศ.:</label>
+                <select id="wrYearFilter" onchange="renderWeeklyMatrixReport()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 font-bold outline-none focus:border-teal-500">
+                  <option value="2569">2569</option>
+                  <option value="2568">2568</option>
+                  <option value="2567">2567</option>
+                </select>
+              </div>
+              <div id="wrSubFilterWrap" class="hidden items-center gap-1.5">
+                <label class="text-xs font-bold text-slate-700">ตำบล:</label>
+                <select id="wrSubdistrictFilter" onchange="renderWeeklyMatrixReport()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 font-semibold outline-none focus:border-teal-500">
+                  <option value="">ทุกตำบล (7 ตำบล)</option>
+                </select>
+              </div>
+              <div id="wrHcFilterWrap" class="hidden items-center gap-1.5">
+                <label class="text-xs font-bold text-slate-700">สถานบริการ:</label>
+                <select id="wrHealthCenterFilter" onchange="onWrHcFilterChange()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 font-semibold outline-none focus:border-teal-500">
+                  <option value="">ทุกสถานบริการ</option>
+                  <option value="09491">รพ.สต.ตูหยง</option>
+                  <option value="09492">รพ.สต.ตาแปด</option>
+                  <option value="09493">รพ.สต.เกาะสะบ้า</option>
+                  <option value="09494">รพ.สต.ลำไพล</option>
+                  <option value="09495">รพ.สต.ท่าไทร</option>
+                  <option value="09496">รพ.สต.ท่าม่วง</option>
+                  <option value="09497">รพ.สต.พรุชิง</option>
+                  <option value="09498">รพ.สต.วังใหญ่</option>
+                  <option value="09499">รพ.สต.สะกอม</option>
+                  <option value="09500">รพ.สต.ท่าแมงลัก</option>
+                  <option value="11915">รพ.สต.ทุ่งโดน</option>
+                  <option value="15107">PCU 2</option>
+                  <option value="15109">PCU 1</option>
+                </select>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none ml-1">
+                <input type="checkbox" id="wrIncludeRo" onchange="renderWeeklyMatrixReport()" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                <span>รวมเคส R/O</span>
+              </label>
+            </div>
+            <div id="wrSummaryBadge" class="text-xs font-bold text-teal-800"></div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 font-semibold">
+              <span class="w-3.5 h-3.5 rounded-xs inline-block border border-slate-600" style="background:#FFC7CE;"></span>
+              <span>ชมพู/แดง: พบผู้ป่วย หรือต่อเนื่อง 2 สัปดาห์ (0-14 วัน)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+              <span class="w-3.5 h-3.5 rounded-xs inline-block border border-slate-600" style="background:#FFFF00;"></span>
+              <span>เหลือง: เฝ้าระวัง สัปดาห์ที่ 3-4 (15-28 วัน)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
+              <span class="w-3.5 h-3.5 rounded-xs inline-block border border-slate-600" style="background:#92D050;"></span>
+              <span>เขียว: ไม่พบผู้ป่วยใหม่เกิน 28 วัน (ควบคุมได้แล้ว)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-semibold">
+              <span class="w-3.5 h-3.5 rounded-xs inline-block border border-slate-600 bg-white"></span>
+              <span>ขาว: ยังไม่พบผู้ป่วยในปีนี้</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Matrix Table Container -->
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div id="weeklyMatrixTableWrap" class="overflow-x-auto rounded-xl border border-slate-300 max-h-[72vh] overflow-y-auto"></div>
         </div>
       </section>
 
@@ -5858,6 +5978,8 @@
           if (typeof initOutbreak4wView === 'function') initOutbreak4wView();
         } else if (viewId === 'district-trend') {
           if (typeof initDistrictTrendView === 'function') initDistrictTrendView();
+        } else if (viewId === 'weekly-report') {
+          if (typeof initWeeklyReportView === 'function') initWeeklyReportView();
         }
 
         toggleSidebar(false); // Close mobile sidebar if open
@@ -5951,6 +6073,7 @@
       if (typeof syncPatientHealthCenterFilterLock === 'function') syncPatientHealthCenterFilterLock();
       if (typeof syncMapFilterDropdowns === 'function') syncMapFilterDropdowns(false, false);
       if (typeof syncOutbreak4wFilterOptions === 'function') syncOutbreak4wFilterOptions(false, false);
+      if (typeof syncWeeklyReportFilters === 'function') syncWeeklyReportFilters();
       if (typeof syncEventSubdistrictFilterOptions === 'function') syncEventSubdistrictFilterOptions();
       applyDashboardFilters();
       renderPatientTable();
@@ -21730,6 +21853,325 @@ ${topHcText}${noteBlock}
         ${c2 ? `<img src="${c2.toDataURL('image/png')}" style="max-height:170px;">` : ''}
         ${tbl}
         <script>setTimeout(()=>window.print(),450);<\/script></body></html>`);
+      w.document.close();
+    }
+
+    // =========================================================================
+    // WEEKLY SURVEILLANCE MATRIX REPORT (รายงานจำนวนผู้ป่วยรายสัปดาห์ 1-53)
+    // =========================================================================
+    const THEPHA_VILLAGE_NAMES = {"ลำไพล::13":"บ้านทุ่งลานช้าง","ลำไพล::1":"บ้านลำไพล","ปากบาง::3":"บ้านเกาะแลหนัง","ท่าม่วง::4":"บ้านกระอาน","ลำไพล::4":"บ้านแม่ที","ลำไพล::2":"บ้านลำไพลตก","สะกอม::3":"บ้านม่วงถ้ำ","ปากบาง::7":"บ้านควนตีหมุน","วังใหญ่::1":"บ้านคลองยอ","เกาะสะบ้า::4":"บ้านกรงอิตำ","ท่าม่วง::14":"บ้านสายเอก","ลำไพล::10":"บ้านทุ่งพระยอด","เกาะสะบ้า::8":"บ้านวังเลียบ","ปากบาง::1":"บ้านบ่อเตย","วังใหญ่::4":"บ้านใหม่","สะกอม::4":"บ้านพรุหลุมพี","ปากบาง::5":"บ้านตาแปด","วังใหญ่::6":"บ้านวังใหญ่","ท่าม่วง::8":"บ้านหนองสาหร่าย","เทพา::3":"บ้านพรุหมาก","ปากบาง::6":"บ้านคลองขุด","เกาะสะบ้า::7":"บ้านควน","ลำไพล::7":"บ้านท่าไทร","ลำไพล::12":"บ้านลำเปาตก","ปากบาง::2":"บ้านตูหยง","ท่าม่วง::6":"บ้านห้วยปลิง","เกาะสะบ้า::2":"บ้านบ่อน้ำส้ม","ท่าม่วง::5":"บ้านทุ่งโดน","เกาะสะบ้า::6":"บ้านพรุตู","เทพา::4":"บ้านท่าดี","สะกอม::2":"บ้านสวรรค์","ปากบาง::4":"บ้านคลองประดู่","ลำไพล::8":"บ้านปริก","วังใหญ่::7":"บ้านโหล๊ะบอน","ปากบาง::8":"บ้านคลองควาย","เทพา::7":"บ้านปากบาง","สะกอม::1":"บ้านปากบางสะกอม","ลำไพล::9":"บ้านลำเปา","ท่าม่วง::11":"บ้านโคกกอ","วังใหญ่::5":"บ้านทุ่งหรี่","ท่าม่วง::9":"บ้านพุทธนิมิตร","เทพา::5":"บ้านป่ากอ","ท่าม่วง::2":"บ้านนาจวก","เทพา::8":"บ้านปากทุ่ง","เทพา::2":"บ้านพระพุทธ","ท่าม่วง::1":"บ้านท่าม่วง","วังใหญ่::8":"บ้านควนหินเภา","ลำไพล::6":"บ้านควนเจดีย์","เกาะสะบ้า::1":"บ้านหัวสวน","ท่าม่วง::7":"บ้านพรุชิง","ลำไพล::11":"บ้านลำเปาเหนือ","เกาะสะบ้า::5":"บ้านโคกพยอม","ลำไพล::5":"บ้านทุ่งโพธิ์","สะกอม::8":"บ้านเขาน้อย","วังใหญ่::2":"บ้านพรุกง","สะกอม::6":"บ้านแซะ","เทพา::6":"บ้านป่าโอน","สะกอม::5":"บ้านท่าแมงลัก","สะกอม::7":"บ้านพรุโต๊ะคอน","เทพา::1":"บ้านท่าพรุ","ท่าม่วง::13":"บ้านสายโท 4,6","ท่าม่วง::12":"บ้านต้นจำปาดะ","ท่าม่วง::3":"บ้านตลาดนิคม","ลำไพล::3":"บ้านลำไพลใต้","เกาะสะบ้า::3":"บ้านเกาะสะบ้า","วังใหญ่::3":"บ้านควนหมาก","ท่าม่วง::10":"บ้านควนหรัน"};
+    const WEEKLY_HC_LIST = [
+      { hcode: '09491', name: 'รพ.สต.ตูหยง' },
+      { hcode: '09492', name: 'รพ.สต.ตาแปด' },
+      { hcode: '09493', name: 'รพ.สต.เกาะสะบ้า' },
+      { hcode: '09494', name: 'รพ.สต.ลำไพล' },
+      { hcode: '09495', name: 'รพ.สต.ท่าไทร' },
+      { hcode: '09496', name: 'รพ.สต.ท่าม่วง' },
+      { hcode: '09497', name: 'รพ.สต.พรุชิง' },
+      { hcode: '09498', name: 'รพ.สต.วังใหญ่' },
+      { hcode: '09499', name: 'รพ.สต.สะกอม' },
+      { hcode: '09500', name: 'รพ.สต.ท่าแมงลัก' },
+      { hcode: '11915', name: 'รพ.สต.ทุ่งโดน' },
+      { hcode: '15107', name: 'PCU 2', altNames: ['PCU2', 'PCU2 (เทพา)'] },
+      { hcode: '15109', name: 'PCU 1', altNames: ['PCU1', 'PCU1 (เทพา)'] }
+    ];
+    const WEEKLY_SUB_VILLAGE_COUNTS = {
+      'เทพา': 8, 'ปากบาง': 8, 'เกาะสะบ้า': 8, 'ลำไพล': 13, 'ท่าม่วง': 14, 'วังใหญ่': 8, 'สะกอม': 8
+    };
+    let weeklyReportMode = 'hc';
+
+    function syncWeeklyReportFilters() {
+      syncLocationScopedFilters({
+        hcElId: 'wrHealthCenterFilter',
+        subElId: 'wrSubdistrictFilter',
+        allSubValue: '',
+        allSubLabel: 'ทุกตำบล (7 ตำบล)',
+        resetSub: false
+      });
+    }
+
+    function onWrHcFilterChange() {
+      syncLocationScopedFilters({
+        hcElId: 'wrHealthCenterFilter',
+        subElId: 'wrSubdistrictFilter',
+        allSubValue: '',
+        allSubLabel: 'ทุกตำบล (7 ตำบล)',
+        resetSub: true
+      });
+      renderWeeklyMatrixReport();
+    }
+
+    function initWeeklyReportView() {
+      const yrSel = document.getElementById('wrYearFilter');
+      if (yrSel) {
+        const dashYr = getSelectedDashboardYear();
+        const targetYr = (dashYr && dashYr !== 'all') ? dashYr : String(getCurrentThaiYear());
+        if (!Array.from(yrSel.options).some(o => o.value === targetYr)) {
+          yrSel.insertAdjacentHTML('afterbegin', `<option value="${targetYr}">${targetYr}</option>`);
+        }
+        yrSel.value = targetYr;
+      }
+      syncWeeklyReportFilters();
+      setWeeklyReportMode(weeklyReportMode);
+    }
+
+    function setWeeklyReportMode(mode) {
+      weeklyReportMode = ['hc', 'sub', 'village'].includes(mode) ? mode : 'hc';
+      ['hc', 'sub', 'village'].forEach(m => {
+        const btn = document.getElementById(`weeklyModeBtn-${m}`);
+        if (!btn) return;
+        btn.className = (m === weeklyReportMode)
+          ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-teal-600 text-white border-teal-600 shadow-xs'
+          : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-2 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+      });
+      const subW = document.getElementById('wrSubFilterWrap');
+      const hcW = document.getElementById('wrHcFilterWrap');
+      if (weeklyReportMode === 'village') {
+        subW?.classList.remove('hidden'); subW?.classList.add('flex');
+        hcW?.classList.remove('hidden'); hcW?.classList.add('flex');
+      } else {
+        subW?.classList.add('hidden'); subW?.classList.remove('flex');
+        hcW?.classList.add('hidden'); hcW?.classList.remove('flex');
+      }
+      renderWeeklyMatrixReport();
+    }
+
+    function getCaseEpiWeekNo(dateStr, yearBe) {
+      if (!dateStr) return 0;
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return 0;
+      const yrCe = (parseInt(yearBe, 10) || (new Date().getFullYear() + 543)) - 543;
+      const jan1 = new Date(yrCe, 0, 1);
+      const diffDays = Math.floor((d - jan1) / 86400000);
+      if (diffDays < 0) return 1;
+      return Math.min(53, Math.floor(diffDays / 7) + 1);
+    }
+
+    function renderWeeklyCellsHtml(weekCounts, maxColorWeek, rowBold = false) {
+      let lastCaseWk = null;
+      let total = 0;
+      const tds = [];
+      for (let w = 1; w <= 53; w++) {
+        const cnt = weekCounts[w] || 0;
+        total += cnt;
+        let bg = '#FFFFFF';
+        let fg = '#334155';
+        if (w <= maxColorWeek) {
+          if (cnt > 0) {
+            lastCaseWk = w;
+            bg = '#FFC7CE';
+            fg = '#9C0006';
+          } else if (lastCaseWk !== null) {
+            const diff = w - lastCaseWk;
+            if (diff === 1) { bg = '#FFC7CE'; fg = '#9C0006'; }
+            else if (diff === 2 || diff === 3) { bg = '#FFFF00'; fg = '#713F12'; }
+            else { bg = '#92D050'; fg = '#14532D'; }
+          }
+        }
+        const fw = (cnt > 0 || rowBold) ? 'font-weight:700;' : '';
+        tds.push(`<td style="background:${bg};color:${fg};${fw}border:1px solid #94a3b8;padding:3px 2px;text-align:center;min-width:24px;font-size:11px;" title="สัปดาห์ที่ ${w}: ${cnt} ราย">${cnt}</td>`);
+      }
+      tds.push(`<td style="background:#f1f5f9;color:#0f172a;font-weight:800;border:1px solid #64748b;padding:3px 6px;text-align:center;position:sticky;right:0;z-index:2;font-size:12px;">${total}</td>`);
+      return { html: tds.join(''), total };
+    }
+
+    function renderWeeklyMatrixReport() {
+      const wrap = document.getElementById('weeklyMatrixTableWrap');
+      if (!wrap) return;
+
+      const yearBe = document.getElementById('wrYearFilter')?.value || String(getCurrentThaiYear());
+      const includeRo = document.getElementById('wrIncludeRo')?.checked === true;
+      const filterSub = normalizeThaiStr(document.getElementById('wrSubdistrictFilter')?.value || '');
+      const filterHc = String(document.getElementById('wrHealthCenterFilter')?.value || '').trim();
+
+      const curYearBe = getCurrentThaiYear();
+      const maxColorWeek = (parseInt(yearBe, 10) < curYearBe)
+        ? 53
+        : (parseInt(yearBe, 10) > curYearBe ? 0 : Math.min(53, getCurrentEpiWeekForYear(yearBe)));
+
+      const allCases = getFilteredPatientsForUser().filter(p => {
+        if (!includeRo && isRuleOutCase(p)) return false;
+        return String(getPatientYearBe(p)) === String(yearBe);
+      });
+
+      const weekHeaders = [];
+      for (let w = 1; w <= 53; w++) {
+        const isCur = (w === maxColorWeek && parseInt(yearBe, 10) === curYearBe);
+        weekHeaders.push(`<th style="border:1px solid #64748b;padding:3px 2px;text-align:center;min-width:24px;font-size:10.5px;background:${isCur ? '#007A3D' : '#e8f1ec'};color:${isCur ? '#ffffff' : '#0B3B24'};">${w}</th>`);
+      }
+
+      const bodyRows = [];
+      let grandWeeks = new Array(54).fill(0);
+      const userLockedHc = (!isDistrictWideUser() && currentUser)
+        ? (currentUser.hcode || getHCodeByName(normalizeThaiStr(currentUser.unit || '')))
+        : '';
+
+      if (weeklyReportMode === 'hc') {
+        const hcTargetList = userLockedHc
+          ? WEEKLY_HC_LIST.filter(h => h.hcode === userLockedHc)
+          : WEEKLY_HC_LIST;
+
+        hcTargetList.forEach(hc => {
+          const wkArr = new Array(54).fill(0);
+          allCases.forEach(p => {
+            const pCode = String(p.hcode || getHCodeByName(p.healthCenter) || '').trim();
+            const pName = normalizeThaiStr(p.healthCenter || '');
+            const matchHc = (pCode === hc.hcode) ||
+              (pName === normalizeThaiStr(hc.name)) ||
+              (hc.altNames && hc.altNames.some(a => normalizeThaiStr(a) === pName));
+            if (!matchHc) return;
+            const w = getCaseEpiWeekNo(p.illnessDate || p.notifiedDatetime || p.createdAt, yearBe);
+            if (w >= 1 && w <= 53) { wkArr[w]++; grandWeeks[w]++; }
+          });
+          const cells = renderWeeklyCellsHtml(wkArr, maxColorWeek, false);
+          bodyRows.push(`<tr><td style="position:sticky;left:0;z-index:2;background:#e2ecf4;color:#0f172a;font-weight:700;border:1px solid #64748b;padding:4px 10px;white-space:nowrap;text-align:left;font-size:12px;">${hc.name}</td>${cells.html}</tr>`);
+        });
+
+        const totCells = renderWeeklyCellsHtml(grandWeeks, maxColorWeek, true);
+        bodyRows.push(`<tr><td style="position:sticky;left:0;z-index:2;background:#cbd5e1;color:#0B3B24;font-weight:800;border:1.5px solid #334155;padding:5px 10px;white-space:nowrap;text-align:center;font-size:12.5px;">${userLockedHc ? 'รวมหน่วยบริการ' : 'อำเภอเทพา'}</td>${totCells.html}</tr>`);
+
+        wrap.innerHTML = `
+          <table id="weeklyMatrixTableEl" style="border-collapse:collapse;width:100%;font-family:'Sarabun','Kanit',sans-serif;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="position:sticky;left:0;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:6px 10px;min-width:135px;font-size:12px;">สถานบริการ</th>
+                <th colspan="53" style="position:sticky;top:0;z-index:3;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:4px;font-size:12px;">สัปดาห์ที่ (ปี พ.ศ. ${yearBe})</th>
+                <th rowspan="2" style="position:sticky;right:0;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:6px 8px;min-width:44px;font-size:12px;">รวม</th>
+              </tr>
+              <tr>${weekHeaders.join('')}</tr>
+            </thead>
+            <tbody>${bodyRows.join('')}</tbody>
+          </table>`;
+      } else if (weeklyReportMode === 'sub') {
+        const subs = userLockedHc
+          ? [...new Set(getLocationEntriesForHealthCenter(userLockedHc).map(l => normalizeThaiStr(l.subdistrict)))]
+          : TDDS_SUBDISTRICT_ORDER;
+
+        subs.forEach(sub => {
+          const wkArr = new Array(54).fill(0);
+          allCases.forEach(p => {
+            if (normalizeThaiStr(p.subdistrict) !== sub) return;
+            const w = getCaseEpiWeekNo(p.illnessDate || p.notifiedDatetime || p.createdAt, yearBe);
+            if (w >= 1 && w <= 53) { wkArr[w]++; grandWeeks[w]++; }
+          });
+          const cells = renderWeeklyCellsHtml(wkArr, maxColorWeek, false);
+          bodyRows.push(`<tr><td style="position:sticky;left:0;z-index:2;background:#f8fafc;color:#0f172a;font-weight:700;border:1px solid #64748b;padding:4px 12px;white-space:nowrap;text-align:center;font-size:12px;">${sub}</td>${cells.html}</tr>`);
+        });
+
+        const totCells = renderWeeklyCellsHtml(grandWeeks, maxColorWeek, true);
+        bodyRows.push(`<tr><td style="position:sticky;left:0;z-index:2;background:#cbd5e1;color:#0B3B24;font-weight:800;border:1.5px solid #334155;padding:5px 12px;white-space:nowrap;text-align:center;font-size:12.5px;">อำเภอเทพา</td>${totCells.html}</tr>`);
+
+        wrap.innerHTML = `
+          <table id="weeklyMatrixTableEl" style="border-collapse:collapse;width:100%;font-family:'Sarabun','Kanit',sans-serif;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="position:sticky;left:0;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:6px 12px;min-width:110px;font-size:12px;">ตำบล</th>
+                <th colspan="53" style="position:sticky;top:0;z-index:3;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:4px;font-size:12px;">สัปดาห์ที่ (ปี พ.ศ. ${yearBe})</th>
+                <th rowspan="2" style="position:sticky;right:0;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:6px 8px;min-width:44px;font-size:12px;">รวม</th>
+              </tr>
+              <tr>${weekHeaders.join('')}</tr>
+            </thead>
+            <tbody>${bodyRows.join('')}</tbody>
+          </table>`;
+      } else {
+        // รายหมู่บ้าน (จัดกลุ่มตามตำบล + แถวรวมรายตำบล)
+        const effectiveHc = userLockedHc || filterHc;
+        const allowedLocs = getLocationEntriesForHealthCenter(effectiveHc);
+        const allowedKeySet = effectiveHc
+          ? new Set(allowedLocs.map(l => `${normalizeThaiStr(l.subdistrict)}::${Number(l.villageNo)}`))
+          : null;
+
+        const subsToShow = TDDS_SUBDISTRICT_ORDER.filter(s => {
+          if (filterSub && s !== filterSub) return false;
+          if (allowedKeySet) {
+            return Array.from(allowedKeySet).some(k => k.startsWith(`${s}::`));
+          }
+          return true;
+        });
+
+        subsToShow.forEach(sub => {
+          const maxV = WEEKLY_SUB_VILLAGE_COUNTS[sub] || 8;
+          const subWk = new Array(54).fill(0);
+          for (let v = 1; v <= maxV; v++) {
+            if (allowedKeySet && !allowedKeySet.has(`${sub}::${v}`)) continue;
+            const wkArr = new Array(54).fill(0);
+            allCases.forEach(p => {
+              if (normalizeThaiStr(p.subdistrict) !== sub) return;
+              if (parseInt(normalizeDashVillageNo(p.villageNo), 10) !== v) return;
+              const w = getCaseEpiWeekNo(p.illnessDate || p.notifiedDatetime || p.createdAt, yearBe);
+              if (w >= 1 && w <= 53) { wkArr[w]++; subWk[w]++; grandWeeks[w]++; }
+            });
+            const vName = THEPHA_VILLAGE_NAMES[`${sub}::${v}`] || `หมู่ที่ ${v}`;
+            const cells = renderWeeklyCellsHtml(wkArr, maxColorWeek, false);
+            bodyRows.push(`<tr>
+              <td style="position:sticky;left:0;z-index:2;background:#e2ecf4;color:#0f172a;font-weight:700;border:1px solid #64748b;padding:3px 6px;white-space:nowrap;font-size:11px;min-width:68px;">${v}${sub}</td>
+              <td style="position:sticky;left:68px;z-index:2;background:#f8fafc;color:#0f172a;font-weight:600;border:1px solid #64748b;padding:3px 8px;white-space:nowrap;text-align:left;font-size:11px;min-width:118px;">${vName}</td>
+              ${cells.html}
+            </tr>`);
+          }
+          const subCells = renderWeeklyCellsHtml(subWk, maxColorWeek, true);
+          bodyRows.push(`<tr>
+            <td style="position:sticky;left:0;z-index:2;background:#dbeafe;color:#0B3B24;font-weight:800;border:1.5px solid #475569;padding:4px 6px;text-align:center;font-size:11.5px;">รวม</td>
+            <td style="position:sticky;left:68px;z-index:2;background:#dbeafe;color:#0B3B24;font-weight:800;border:1.5px solid #475569;padding:4px 8px;text-align:left;white-space:nowrap;font-size:11.5px;">ต.${sub}</td>
+            ${subCells.html}
+          </tr>`);
+        });
+
+        const totCells = renderWeeklyCellsHtml(grandWeeks, maxColorWeek, true);
+        bodyRows.push(`<tr>
+          <td colspan="2" style="position:sticky;left:0;z-index:2;background:#cbd5e1;color:#0B3B24;font-weight:800;border:1.5px solid #334155;padding:5px 10px;text-align:center;font-size:12px;">รวมทั้งหมด</td>
+          ${totCells.html}
+        </tr>`);
+
+        wrap.innerHTML = `
+          <table id="weeklyMatrixTableEl" style="border-collapse:collapse;width:100%;font-family:'Sarabun','Kanit',sans-serif;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="position:sticky;left:0;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:5px 6px;min-width:68px;font-size:11px;">หมู่บ้าน</th>
+                <th rowspan="2" style="position:sticky;left:68px;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:5px 8px;min-width:118px;font-size:11px;">ชื่อหมู่บ้าน</th>
+                <th colspan="53" style="position:sticky;top:0;z-index:3;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:4px;font-size:12px;">สัปดาห์ที่ (ปี พ.ศ. ${yearBe})</th>
+                <th rowspan="2" style="position:sticky;right:0;top:0;z-index:4;background:#d9e8df;color:#0B3B24;border:1px solid #475569;padding:5px 8px;min-width:44px;font-size:11.5px;">รวม</th>
+              </tr>
+              <tr>${weekHeaders.join('')}</tr>
+            </thead>
+            <tbody>${bodyRows.join('')}</tbody>
+          </table>`;
+      }
+
+      const grandSum = grandWeeks.reduce((a, b) => a + b, 0);
+      const sumBadge = document.getElementById('wrSummaryBadge');
+      if (sumBadge) {
+        sumBadge.innerText = `ปี ${yearBe} • ถึงสัปดาห์ที่ ${maxColorWeek} • รวมผู้ป่วย ${grandSum.toLocaleString()} ราย`;
+      }
+    }
+
+    function exportWeeklyMatrixExcel() {
+      const tbl = document.getElementById('weeklyMatrixTableEl');
+      if (!tbl) return;
+      const yearBe = document.getElementById('wrYearFilter')?.value || getCurrentThaiYear();
+      const modeName = weeklyReportMode === 'hc' ? 'รายสถานบริการ' : (weeklyReportMode === 'sub' ? 'รายตำบล' : 'รายหมู่บ้าน');
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body><h3>รายงานจำนวนผู้ป่วยโรคไข้เลือดออกรายสัปดาห์ (${modeName}) ปี พ.ศ. ${yearBe} — เครือข่ายสุขภาพอำเภอเทพา จ.สงขลา</h3>${tbl.outerHTML}</body></html>`;
+      const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `รายงานรายสัปดาห์_${modeName}_${yearBe}.xls`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function printWeeklyMatrixReport() {
+      const tbl = document.getElementById('weeklyMatrixTableEl');
+      if (!tbl) return;
+      const yearBe = document.getElementById('wrYearFilter')?.value || getCurrentThaiYear();
+      const modeName = weeklyReportMode === 'hc' ? 'รายสถานบริการ' : (weeklyReportMode === 'sub' ? 'รายตำบล' : 'รายหมู่บ้าน');
+      const w = window.open('', '_blank', 'width=1200,height=820');
+      if (!w) return;
+      w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>รายงานรายสัปดาห์ ${modeName} ${yearBe}</title>
+        <style>@page{size:A4 landscape;margin:6mm;}body{font-family:Tahoma,sans-serif;margin:0;}h2{font-size:14px;margin:0 0 6px;color:#0B3B24;}table{width:100%;border-collapse:collapse;font-size:8.5px;}th,td{padding:2px 1px !important;min-width:0 !important;position:static !important;}</style></head><body>
+        <h2>รายงานจำนวนผู้ป่วยโรคไข้เลือดออกรายสัปดาห์ (${modeName}) ปี พ.ศ. ${yearBe} • เครือข่ายสุขภาพอำเภอเทพา จ.สงขลา</h2>
+        ${tbl.outerHTML}
+        <script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
       w.document.close();
     }
 
