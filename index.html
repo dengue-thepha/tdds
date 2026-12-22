@@ -534,6 +534,12 @@
             <span>แผนที่การระบาด (4 สัปดาห์)</span>
           </button>
 
+          <!-- Menu: District 10-Year Epidemic Trend Report (รายงานแนวโน้มการระบาด 10 ปีย้อนหลัง ระดับอำเภอ) -->
+          <button onclick="navigateTo('district-trend')" id="menu-district-trend" class="sidebar-menu-item auth-only hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-teal-700 hover:bg-teal-50/70 transition">
+            <span class="w-5 text-center text-base">📈</span>
+            <span>แนวโน้มการระบาด 10 ปี (อำเภอ)</span>
+          </button>
+
           <!-- Menu: Public Event & Disease Report (Hidden in Sidebar for Clean Dashboard) -->
           <button onclick="openPublicEventModal()" id="menu-event-report" class="sidebar-menu-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:text-rose-700 hover:bg-rose-50/70 transition">
             <span class="w-5 text-center text-base">🚨</span>
@@ -2495,6 +2501,171 @@
 
         <!-- 4-Week Maps Grid (2x2) -->
         <div id="outbreak4wGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW: DISTRICT 10-YEAR EPIDEMIC TREND (แนวโน้มการระบาด 10 ปี) -->
+      <!-- ============================================================ -->
+      <section id="view-district-trend" class="view-panel auth-only hidden space-y-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span class="text-lg">📈</span>
+                <span>รายงานแนวโน้มการระบาดโรคไข้เลือดออก ระดับอำเภอเทพา (เปรียบเทียบมัธยฐานย้อนหลัง)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                วิเคราะห์วงรอบการระบาดรายเดือนต่อเนื่อง (ปี พ.ศ. 2555 – ปัจจุบัน) พร้อมระบบบันทึกข้อมูลปีต่อๆ ไปลงฐานข้อมูล Supabase
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="dtTrendSyncBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 border border-slate-200">
+                ⏳ กำลังโหลดฐานข้อมูล...
+              </span>
+              <button type="button" id="dtTrendAddYearBtn" onclick="openDistrictTrendEditor()" class="hidden inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                <span>➕</span>
+                <span>เพิ่มปีใหม่ / แก้ไขข้อมูล</span>
+              </button>
+              <button type="button" onclick="printDistrictTrendReport()" class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                <span>🖨️</span>
+                <span>พิมพ์รายงาน</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-slate-700">ช่วงเวลา:</label>
+                <select id="dtTrendRangeSelect" onchange="renderDistrictTrendReport()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-bold outline-none focus:border-teal-500">
+                  <option value="10" selected>📊 10 ปีย้อนหลัง (แนะนำ)</option>
+                  <option value="15">📈 ทั้งหมด (ตั้งแต่ปี 2555)</option>
+                  <option value="5">📉 5 ปีย้อนหลัง</option>
+                </select>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="dtTrendUseLiveCurrentYear" checked onchange="renderDistrictTrendReport()" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                <span>อัปเดตยอดปีปัจจุบันจากเคสยืนยันในระบบ TDDS อัตโนมัติ (Live)</span>
+              </label>
+            </div>
+            <div id="dtTrendRangeSubtitle" class="text-xs font-bold text-teal-800"></div>
+          </div>
+
+          <!-- 4 Summary KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold text-slate-500">ผู้ป่วยสะสมในช่วงที่เลือก</div>
+              <div id="dtKpiTotalCases" class="text-2xl font-extrabold text-teal-800 mt-1">0</div>
+              <div id="dtKpiAvgPerYear" class="text-[11px] text-slate-500 mt-0.5">เฉลี่ย 0 ราย/ปี</div>
+            </div>
+            <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold text-rose-700">ปีที่ระบาดสูงสุด (Peak Year)</div>
+              <div id="dtKpiPeakYear" class="text-2xl font-extrabold text-rose-700 mt-1">-</div>
+              <div id="dtKpiPeakYearCount" class="text-[11px] text-rose-600 mt-0.5">-</div>
+            </div>
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold text-amber-800">เดือนที่ระบาดสูงสุด (Peak Month)</div>
+              <div id="dtKpiPeakMonth" class="text-2xl font-extrabold text-amber-800 mt-1">-</div>
+              <div id="dtKpiPeakMonthCount" class="text-[11px] text-amber-700 mt-0.5">-</div>
+            </div>
+            <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5">
+              <div class="text-[11px] font-semibold text-slate-500">ผู้เสียชีวิตสะสม</div>
+              <div id="dtKpiDeaths" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">ราย (ในช่วงที่เลือก)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add / Edit Year Form (Admin / District Only) -->
+        <div id="dtTrendEditorBox" class="hidden bg-white p-4 sm:p-5 rounded-2xl border-2 border-teal-500 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <h3 class="text-sm sm:text-base font-bold text-teal-900 flex items-center gap-2">
+              <span>📝</span>
+              <span>เพิ่ม / แก้ไขข้อมูลผู้ป่วยรายเดือน (บันทึกลงฐานข้อมูล Supabase)</span>
+            </h3>
+            <button type="button" onclick="closeDistrictTrendEditor()" class="text-xs text-slate-500 hover:text-rose-600 font-bold">✕ ปิดหน้าต่าง</button>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ปี พ.ศ. ที่ต้องการบันทึก *</label>
+              <input type="number" id="dtEditYearInput" min="2550" max="2600" value="2569" onchange="loadYearIntoTrendEditor(this.value)" class="w-32 text-sm font-bold px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-teal-500">
+            </div>
+            <button type="button" onclick="autoFillEditorFromLiveCases()" class="text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold px-3.5 py-2.5 rounded-xl transition">
+              🔄 ดึงยอดผู้ป่วยจากเคส TDDS ปีนี้
+            </button>
+            <button type="button" onclick="autoCalcEditorMedian5Y()" class="text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold px-3.5 py-2.5 rounded-xl transition">
+              🧮 คำนวณมัธยฐาน 5 ปีย้อนหลังอัตโนมัติ
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-center text-xs">
+              <thead class="bg-slate-50 font-bold text-slate-700">
+                <tr>
+                  <th class="px-2 py-2 text-left">รายการ</th>
+                  <th class="px-1.5 py-2">ม.ค.</th><th class="px-1.5 py-2">ก.พ.</th><th class="px-1.5 py-2">มี.ค.</th>
+                  <th class="px-1.5 py-2">เม.ย.</th><th class="px-1.5 py-2">พ.ค.</th><th class="px-1.5 py-2">มิ.ย.</th>
+                  <th class="px-1.5 py-2">ก.ค.</th><th class="px-1.5 py-2">ส.ค.</th><th class="px-1.5 py-2">ก.ย.</th>
+                  <th class="px-1.5 py-2">ต.ค.</th><th class="px-1.5 py-2">พ.ย.</th><th class="px-1.5 py-2">ธ.ค.</th>
+                </tr>
+              </thead>
+              <tbody id="dtEditMonthsTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeDistrictTrendEditor()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">ยกเลิก</button>
+            <button type="button" onclick="saveDistrictTrendYear()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">☁️ บันทึกลงฐานข้อมูล Supabase</button>
+          </div>
+        </div>
+
+        <!-- Main Combo Chart (Area: Median + Line: Cases) เหมือนในไฟล์ Excel -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 id="dtMainChartTitle" class="text-sm sm:text-base font-bold text-slate-800">
+              จำนวนผู้ป่วยโรคไข้เลือดออก อ.เทพา จำแนกรายเดือน เปรียบเทียบกับมัธยฐานย้อนหลัง
+            </h3>
+            <div class="flex items-center gap-3 text-[11px] font-semibold">
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 bg-[#DC2626] inline-block rounded"></span>จำนวนผู้ป่วย (ราย)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3 bg-[#007A3D]/25 border border-[#007A3D] inline-block rounded-xs"></span>มัธยฐาน 5 ปีย้อนหลัง</span>
+            </div>
+          </div>
+          <div class="w-full h-[360px] sm:h-[420px]">
+            <canvas id="districtTrendComboChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Secondary Chart: Annual Totals -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">📊 สรุปจำนวนผู้ป่วยสะสมรายปี (เปรียบเทียบวงรอบการระบาด)</h3>
+          <div class="w-full h-[240px]">
+            <canvas id="districtTrendYearlyBarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Yearly Data Table -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">📋 ตารางข้อมูลจำนวนผู้ป่วยรายเดือน (พ.ศ. 2555 – ปัจจุบัน)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-center text-xs">
+              <thead class="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th class="px-2.5 py-2.5">ปี พ.ศ.</th>
+                  <th class="px-2 py-2.5">ม.ค.</th><th class="px-2 py-2.5">ก.พ.</th><th class="px-2 py-2.5">มี.ค.</th>
+                  <th class="px-2 py-2.5">เม.ย.</th><th class="px-2 py-2.5">พ.ค.</th><th class="px-2 py-2.5">มิ.ย.</th>
+                  <th class="px-2 py-2.5">ก.ค.</th><th class="px-2 py-2.5">ส.ค.</th><th class="px-2 py-2.5">ก.ย.</th>
+                  <th class="px-2 py-2.5">ต.ค.</th><th class="px-2 py-2.5">พ.ย.</th><th class="px-2 py-2.5">ธ.ค.</th>
+                  <th class="px-2.5 py-2.5 bg-teal-50/70">รวม</th>
+                  <th class="px-2 py-2.5">ตาย</th>
+                  <th class="px-2 py-2.5">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="dtTrendTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- Official Footer -->
@@ -5685,6 +5856,8 @@
           if (typeof initHouseCoordsView === 'function') initHouseCoordsView();
         } else if (viewId === 'outbreak-4w') {
           if (typeof initOutbreak4wView === 'function') initOutbreak4wView();
+        } else if (viewId === 'district-trend') {
+          if (typeof initDistrictTrendView === 'function') initDistrictTrendView();
         }
 
         toggleSidebar(false); // Close mobile sidebar if open
@@ -21125,6 +21298,437 @@ ${topHcText}${noteBlock}
           <span><i class="dot" style="background:#FFFFFF"></i>ขาว: 0 ราย</span>
         </div>
         <div class="grid">${gridEl.innerHTML}</div>
+        <script>setTimeout(()=>window.print(),450);<\/script></body></html>`);
+      w.document.close();
+    }
+
+    // =========================================================================
+    // DISTRICT 10-YEAR EPIDEMIC TREND (รายงานแนวโน้มการระบาด 10 ปีย้อนหลัง)
+    // =========================================================================
+    const DEFAULT_HISTORICAL_MONTHLY_DATA = [{"y":2555,"m":1,"c":0,"med":8,"d":0},{"y":2555,"m":2,"c":1,"med":4,"d":0},{"y":2555,"m":3,"c":0,"med":3,"d":0},{"y":2555,"m":4,"c":1,"med":3,"d":0},{"y":2555,"m":5,"c":2,"med":5,"d":0},{"y":2555,"m":6,"c":1,"med":14,"d":0},{"y":2555,"m":7,"c":1,"med":8,"d":0},{"y":2555,"m":8,"c":5,"med":8,"d":0},{"y":2555,"m":9,"c":4,"med":10,"d":0},{"y":2555,"m":10,"c":4,"med":7,"d":0},{"y":2555,"m":11,"c":22,"med":7,"d":0},{"y":2555,"m":12,"c":13,"med":6,"d":0},{"y":2556,"m":1,"c":23,"med":8,"d":0},{"y":2556,"m":2,"c":10,"med":1,"d":0},{"y":2556,"m":3,"c":32,"med":2,"d":0},{"y":2556,"m":4,"c":41,"med":3,"d":0},{"y":2556,"m":5,"c":46,"med":4,"d":0},{"y":2556,"m":6,"c":70,"med":4,"d":0},{"y":2556,"m":7,"c":68,"med":8,"d":0},{"y":2556,"m":8,"c":39,"med":5,"d":0},{"y":2556,"m":9,"c":17,"med":8,"d":0},{"y":2556,"m":10,"c":5,"med":7,"d":0},{"y":2556,"m":11,"c":5,"med":9,"d":0},{"y":2556,"m":12,"c":1,"med":12,"d":0},{"y":2557,"m":1,"c":5,"med":8,"d":0},{"y":2557,"m":2,"c":1,"med":1,"d":0},{"y":2557,"m":3,"c":0,"med":2,"d":0},{"y":2557,"m":4,"c":1,"med":3,"d":0},{"y":2557,"m":5,"c":4,"med":4,"d":0},{"y":2557,"m":6,"c":22,"med":4,"d":0},{"y":2557,"m":7,"c":25,"med":8,"d":0},{"y":2557,"m":8,"c":38,"med":5,"d":0},{"y":2557,"m":9,"c":20,"med":8,"d":0},{"y":2557,"m":10,"c":35,"med":5,"d":0},{"y":2557,"m":11,"c":32,"med":9,"d":0},{"y":2557,"m":12,"c":12,"med":12,"d":0},{"y":2558,"m":1,"c":10,"med":5,"d":0},{"y":2558,"m":2,"c":7,"med":1,"d":0},{"y":2558,"m":3,"c":9,"med":2,"d":0},{"y":2558,"m":4,"c":7,"med":1,"d":0},{"y":2558,"m":5,"c":13,"med":4,"d":0},{"y":2558,"m":6,"c":24,"med":22,"d":0},{"y":2558,"m":7,"c":20,"med":25,"d":0},{"y":2558,"m":8,"c":16,"med":38,"d":0},{"y":2558,"m":9,"c":13,"med":17,"d":0},{"y":2558,"m":10,"c":13,"med":5,"d":0},{"y":2558,"m":11,"c":18,"med":18,"d":0},{"y":2558,"m":12,"c":17,"med":12,"d":0},{"y":2559,"m":1,"c":7,"med":5,"d":0},{"y":2559,"m":2,"c":9,"med":1,"d":0},{"y":2559,"m":3,"c":3,"med":2,"d":0},{"y":2559,"m":4,"c":3,"med":1,"d":0},{"y":2559,"m":5,"c":10,"med":4,"d":0},{"y":2559,"m":6,"c":21,"med":22,"d":0},{"y":2559,"m":7,"c":36,"med":20,"d":0},{"y":2559,"m":8,"c":102,"med":16,"d":0},{"y":2559,"m":9,"c":105,"med":13,"d":0},{"y":2559,"m":10,"c":146,"med":5,"d":0},{"y":2559,"m":11,"c":204,"med":18,"d":0},{"y":2559,"m":12,"c":141,"med":12,"d":0},{"y":2560,"m":1,"c":69,"med":7,"d":0},{"y":2560,"m":2,"c":37,"med":7,"d":0},{"y":2560,"m":3,"c":24,"med":3,"d":0},{"y":2560,"m":4,"c":10,"med":3,"d":0},{"y":2560,"m":5,"c":3,"med":10,"d":0},{"y":2560,"m":6,"c":5,"med":22,"d":0},{"y":2560,"m":7,"c":6,"med":25,"d":0},{"y":2560,"m":8,"c":3,"med":38,"d":0},{"y":2560,"m":9,"c":0,"med":17,"d":0},{"y":2560,"m":10,"c":1,"med":13,"d":0},{"y":2560,"m":11,"c":2,"med":22,"d":0},{"y":2560,"m":12,"c":3,"med":13,"d":0},{"y":2561,"m":1,"c":3,"med":10,"d":0},{"y":2561,"m":2,"c":2,"med":9,"d":0},{"y":2561,"m":3,"c":8,"med":9,"d":0},{"y":2561,"m":4,"c":0,"med":7,"d":0},{"y":2561,"m":5,"c":3,"med":10,"d":0},{"y":2561,"m":6,"c":12,"med":22,"d":0},{"y":2561,"m":7,"c":14,"med":25,"d":0},{"y":2561,"m":8,"c":11,"med":38,"d":0},{"y":2561,"m":9,"c":2,"med":17,"d":0},{"y":2561,"m":10,"c":5,"med":13,"d":0},{"y":2561,"m":11,"c":16,"med":18,"d":0},{"y":2561,"m":12,"c":5,"med":12,"d":0},{"y":2562,"m":1,"c":7,"med":7,"d":0},{"y":2562,"m":2,"c":4,"med":7,"d":0},{"y":2562,"m":3,"c":3,"med":8,"d":0},{"y":2562,"m":4,"c":4,"med":3,"d":0},{"y":2562,"m":5,"c":20,"med":4,"d":0},{"y":2562,"m":6,"c":32,"med":21,"d":0},{"y":2562,"m":7,"c":33,"med":20,"d":0},{"y":2562,"m":8,"c":45,"med":16,"d":0},{"y":2562,"m":9,"c":28,"med":13,"d":0},{"y":2562,"m":10,"c":20,"med":13,"d":0},{"y":2562,"m":11,"c":20,"med":18,"d":0},{"y":2562,"m":12,"c":9,"med":12,"d":0},{"y":2563,"m":1,"c":9,"med":7,"d":0},{"y":2563,"m":2,"c":5,"med":7,"d":0},{"y":2563,"m":3,"c":4,"med":8,"d":0},{"y":2563,"m":4,"c":2,"med":4,"d":0},{"y":2563,"m":5,"c":10,"med":10,"d":0},{"y":2563,"m":6,"c":35,"med":21,"d":0},{"y":2563,"m":7,"c":0,"med":20,"d":0},{"y":2563,"m":8,"c":13,"med":16,"d":0},{"y":2563,"m":9,"c":8,"med":13,"d":0},{"y":2563,"m":10,"c":2,"med":13,"d":0},{"y":2563,"m":11,"c":2,"med":18,"d":0},{"y":2563,"m":12,"c":1,"med":9,"d":0},{"y":2564,"m":1,"c":0,"med":7,"d":0},{"y":2564,"m":2,"c":0,"med":5,"d":0},{"y":2564,"m":3,"c":0,"med":4,"d":0},{"y":2564,"m":4,"c":0,"med":3,"d":0},{"y":2564,"m":5,"c":0,"med":10,"d":0},{"y":2564,"m":6,"c":0,"med":21,"d":0},{"y":2564,"m":7,"c":0,"med":33,"d":0},{"y":2564,"m":8,"c":0,"med":13,"d":0},{"y":2564,"m":9,"c":0,"med":8,"d":0},{"y":2564,"m":10,"c":0,"med":6,"d":0},{"y":2564,"m":11,"c":0,"med":17,"d":0},{"y":2564,"m":12,"c":0,"med":5,"d":0},{"y":2565,"m":1,"c":0,"med":7,"d":0},{"y":2565,"m":2,"c":1,"med":4,"d":0},{"y":2565,"m":3,"c":0,"med":4,"d":0},{"y":2565,"m":4,"c":0,"med":2,"d":0},{"y":2565,"m":5,"c":0,"med":3,"d":0},{"y":2565,"m":6,"c":0,"med":12,"d":0},{"y":2565,"m":7,"c":0,"med":14,"d":0},{"y":2565,"m":8,"c":1,"med":11,"d":0},{"y":2565,"m":9,"c":2,"med":2,"d":0},{"y":2565,"m":10,"c":4,"med":4,"d":0},{"y":2565,"m":11,"c":3,"med":2,"d":0},{"y":2565,"m":12,"c":5,"med":3,"d":0},{"y":2566,"m":1,"c":4,"med":3,"d":0},{"y":2566,"m":2,"c":8,"med":2,"d":0},{"y":2566,"m":3,"c":21,"med":3,"d":0},{"y":2566,"m":4,"c":20,"med":0,"d":0},{"y":2566,"m":5,"c":14,"med":3,"d":0},{"y":2566,"m":6,"c":21,"med":12,"d":0},{"y":2566,"m":7,"c":33,"med":14,"d":0},{"y":2566,"m":8,"c":20,"med":11,"d":0},{"y":2566,"m":9,"c":23,"med":2,"d":0},{"y":2566,"m":10,"c":38,"med":4,"d":1},{"y":2566,"m":11,"c":35,"med":3,"d":0},{"y":2566,"m":12,"c":26,"med":5,"d":0},{"y":2567,"m":1,"c":38,"med":4,"d":0},{"y":2567,"m":2,"c":29,"med":4,"d":0},{"y":2567,"m":3,"c":12,"med":3,"d":0},{"y":2567,"m":4,"c":14,"med":2,"d":0},{"y":2567,"m":5,"c":12,"med":10,"d":0},{"y":2567,"m":6,"c":26,"med":21,"d":0},{"y":2567,"m":7,"c":50,"med":33,"d":0},{"y":2567,"m":8,"c":65,"med":13,"d":0},{"y":2567,"m":9,"c":44,"med":8,"d":0},{"y":2567,"m":10,"c":35,"med":4,"d":0},{"y":2567,"m":11,"c":24,"med":3,"d":0},{"y":2567,"m":12,"c":16,"med":5,"d":0},{"y":2568,"m":1,"c":19,"med":4,"d":0},{"y":2568,"m":2,"c":11,"med":5,"d":0},{"y":2568,"m":3,"c":6,"med":4,"d":0},{"y":2568,"m":4,"c":7,"med":2,"d":0},{"y":2568,"m":5,"c":3,"med":10,"d":0},{"y":2568,"m":6,"c":2,"med":21,"d":0},{"y":2568,"m":7,"c":5,"med":33,"d":0},{"y":2568,"m":8,"c":1,"med":13,"d":0},{"y":2568,"m":9,"c":0,"med":8,"d":0},{"y":2568,"m":10,"c":0,"med":4,"d":0},{"y":2568,"m":11,"c":0,"med":3,"d":0},{"y":2568,"m":12,"c":2,"med":5,"d":0},{"y":2569,"m":1,"c":0,"med":4,"d":0},{"y":2569,"m":2,"c":1,"med":8,"d":0},{"y":2569,"m":3,"c":2,"med":6,"d":0},{"y":2569,"m":4,"c":0,"med":7,"d":0},{"y":2569,"m":5,"c":2,"med":3,"d":0},{"y":2569,"m":6,"c":5,"med":2,"d":0},{"y":2569,"m":7,"c":6,"med":5,"d":0},{"y":2569,"m":8,"c":16,"med":1,"d":0},{"y":2569,"m":9,"c":13,"med":2,"d":0},{"y":2569,"m":10,"c":null,"med":4,"d":0},{"y":2569,"m":11,"c":null,"med":3,"d":0},{"y":2569,"m":12,"c":null,"med":5,"d":0}];
+    const DT_MONTH_LABELS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    let districtHistoricalRows = [];
+    let districtHistoricalLoadedFromDb = false;
+    let dtComboChartInstance = null;
+    let dtYearlyBarChartInstance = null;
+
+    function getDistrictHistoricalKeyMap() {
+      const map = new Map();
+      const source = districtHistoricalRows.length > 0 ? districtHistoricalRows : DEFAULT_HISTORICAL_MONTHLY_DATA;
+      source.forEach(r => {
+        const y = Number(r.year_be ?? r.y);
+        const m = Number(r.month_no ?? r.m);
+        if (!y || !m) return;
+        const c = (r.cases !== undefined) ? r.cases : r.c;
+        const med = Number((r.median_5y !== undefined) ? r.median_5y : (r.med ?? 0)) || 0;
+        const d = Number((r.deaths !== undefined) ? r.deaths : (r.d ?? 0)) || 0;
+        map.set(`${y}-${m}`, { year_be: y, month_no: m, cases: c, median_5y: med, deaths: d });
+      });
+      return map;
+    }
+
+    async function fetchDistrictHistoricalFromSupabase() {
+      const badge = document.getElementById('dtTrendSyncBadge');
+      try {
+        const cfg = getSupabasePersonConfig();
+        if (!cfg || !cfg.url || !cfg.key) throw new Error('ยังไม่ได้ตั้งค่า Supabase');
+        const res = await fetch(`${cfg.url}/rest/v1/dengue_historical_monthly?select=*&order=year_be.asc,month_no.asc`, {
+          headers: buildSupabaseHeaders(cfg.key)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          districtHistoricalRows = rows;
+          districtHistoricalLoadedFromDb = true;
+          if (badge) {
+            badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+            badge.innerText = `☁️ เชื่อมต่อฐานข้อมูลแล้ว (${rows.length} เดือน)`;
+          }
+          return true;
+        }
+      } catch (err) {
+        console.warn('[TDDS] fetchDistrictHistoricalFromSupabase fallback:', err.message);
+      }
+      if (districtHistoricalRows.length === 0) {
+        districtHistoricalRows = DEFAULT_HISTORICAL_MONTHLY_DATA.map(r => ({
+          year_be: r.y, month_no: r.m, cases: r.c, median_5y: r.med, deaths: r.d
+        }));
+      }
+      if (badge) {
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+        badge.innerText = '📦 ข้อมูลตั้งต้น 2555-2569 (รอรัน SQL สร้างตารางใน Supabase)';
+      }
+      return false;
+    }
+
+    async function initDistrictTrendView() {
+      const addBtn = document.getElementById('dtTrendAddYearBtn');
+      if (addBtn) {
+        if (isDistrictWideUser()) addBtn.classList.remove('hidden');
+        else addBtn.classList.add('hidden');
+      }
+      await fetchDistrictHistoricalFromSupabase();
+      renderDistrictTrendReport();
+    }
+
+    function getLiveMonthlyCountsForYear(yearBe) {
+      const counts = new Array(12).fill(0);
+      const list = (typeof patientsData !== 'undefined' && Array.isArray(patientsData)) ? patientsData : [];
+      list.forEach(p => {
+        if (isRuleOutCase(p)) return;
+        if (String(getPatientYearBe(p)) !== String(yearBe)) return;
+        const raw = p.illnessDate || p.notifiedDatetime || p.createdAt;
+        if (!raw) return;
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) counts[d.getMonth()] += 1;
+      });
+      return counts;
+    }
+
+    function renderDistrictTrendReport() {
+      const dataMap = getDistrictHistoricalKeyMap();
+      const yearsSet = new Set();
+      dataMap.forEach(v => yearsSet.add(v.year_be));
+      const curYearBe = getCurrentThaiYear();
+      yearsSet.add(curYearBe);
+
+      const allYears = Array.from(yearsSet).sort((a, b) => a - b);
+      const rangeVal = parseInt(document.getElementById('dtTrendRangeSelect')?.value || '10', 10);
+      const useLive = document.getElementById('dtTrendUseLiveCurrentYear')?.checked !== false;
+
+      const selectedYears = (rangeVal >= 15 || allYears.length <= rangeVal)
+        ? allYears
+        : allYears.slice(allYears.length - rangeVal);
+
+      const liveCurCounts = useLive ? getLiveMonthlyCountsForYear(curYearBe) : null;
+      const nowMonthIdx = new Date().getMonth(); // 0..11
+
+      const labels = [];
+      const caseSeries = [];
+      const medianSeries = [];
+      const deathSeries = [];
+      const yearlyTotals = [];
+
+      let grandTotal = 0;
+      let grandDeaths = 0;
+      let peakYear = { y: '-', c: -1 };
+      let peakMonth = { label: '-', c: -1 };
+
+      selectedYears.forEach(yr => {
+        const yrShort = String(yr).slice(-2);
+        let ySum = 0;
+        let yDeaths = 0;
+        for (let m = 1; m <= 12; m++) {
+          const rec = dataMap.get(`${yr}-${m}`) || { cases: null, median_5y: 0, deaths: 0 };
+          let cVal = rec.cases;
+          if (useLive && yr === curYearBe && liveCurCounts) {
+            if (m - 1 <= nowMonthIdx) {
+              const liveVal = liveCurCounts[m - 1];
+              cVal = Math.max(Number(cVal || 0), liveVal);
+            } else {
+              cVal = null;
+            }
+          }
+          const medVal = Number(rec.median_5y || 0);
+          const dVal = Number(rec.deaths || 0);
+
+          labels.push(`${DT_MONTH_LABELS[m - 1]} ${yrShort}`);
+          caseSeries.push(cVal !== null && cVal !== undefined ? Number(cVal) : null);
+          medianSeries.push(medVal);
+          deathSeries.push(dVal);
+
+          if (cVal !== null && cVal !== undefined) {
+            const numC = Number(cVal);
+            ySum += numC;
+            if (numC > peakMonth.c) peakMonth = { label: `${DT_MONTH_LABELS[m - 1]} ${yr}`, c: numC };
+          }
+          yDeaths += dVal;
+        }
+        grandTotal += ySum;
+        grandDeaths += yDeaths;
+        if (ySum > peakYear.c) peakYear = { y: `พ.ศ. ${yr}`, c: ySum };
+        yearlyTotals.push({ yr, total: ySum, deaths: yDeaths });
+      });
+
+      // Update titles & KPIs
+      const startYr = selectedYears[0];
+      const endYr = selectedYears[selectedYears.length - 1];
+      const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
+      setTxt('dtTrendRangeSubtitle', `แสดงข้อมูล พ.ศ. ${startYr} – ${endYr} (${selectedYears.length} ปี)`);
+      setTxt('dtMainChartTitle', `จำนวนผู้ป่วยโรคไข้เลือดออก อ.เทพา ปี ${startYr}-${endYr} จำแนกรายเดือน เปรียบเทียบกับมัธยฐานย้อนหลัง`);
+      setTxt('dtKpiTotalCases', grandTotal.toLocaleString());
+      setTxt('dtKpiAvgPerYear', `เฉลี่ย ${(grandTotal / Math.max(1, selectedYears.length)).toFixed(1)} ราย/ปี`);
+      setTxt('dtKpiPeakYear', peakYear.y);
+      setTxt('dtKpiPeakYearCount', `${peakYear.c.toLocaleString()} ราย`);
+      setTxt('dtKpiPeakMonth', peakMonth.label);
+      setTxt('dtKpiPeakMonthCount', `${peakMonth.c.toLocaleString()} ราย`);
+      setTxt('dtKpiDeaths', grandDeaths.toLocaleString());
+
+      // 1. Main Combo Chart (Area: Median + Line: Cases)
+      const ctxCombo = document.getElementById('districtTrendComboChart')?.getContext('2d');
+      if (ctxCombo && typeof Chart !== 'undefined') {
+        if (dtComboChartInstance) dtComboChartInstance.destroy();
+        dtComboChartInstance = new Chart(ctxCombo, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'มัธยฐาน 5 ปีย้อนหลัง',
+                data: medianSeries,
+                borderColor: '#007A3D',
+                backgroundColor: 'rgba(0, 122, 61, 0.22)',
+                borderWidth: 1.5,
+                fill: true,
+                pointRadius: 0,
+                tension: 0.2,
+                order: 2
+              },
+              {
+                label: 'จำนวนผู้ป่วย (ราย)',
+                data: caseSeries,
+                borderColor: '#DC2626',
+                backgroundColor: '#DC2626',
+                borderWidth: 2.4,
+                fill: false,
+                pointRadius: selectedYears.length <= 5 ? 3 : 1.5,
+                pointHoverRadius: 5,
+                tension: 0.15,
+                spanGaps: false,
+                order: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  afterBody: (items) => {
+                    const idx = items[0]?.dataIndex;
+                    if (idx !== undefined && deathSeries[idx] > 0) {
+                      return `⚠️ เสียชีวิต: ${deathSeries[idx]} ราย`;
+                    }
+                    return '';
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: {
+                  color: (ctx) => (ctx.index % 12 === 0 ? 'rgba(15, 23, 42, 0.22)' : 'rgba(148, 163, 184, 0.08)'),
+                  lineWidth: (ctx) => (ctx.index % 12 === 0 ? 1.2 : 0.5)
+                },
+                ticks: {
+                  autoSkip: false,
+                  maxRotation: 45,
+                  font: { size: 10, family: 'Kanit' },
+                  callback: function(val, idx) {
+                    if (selectedYears.length <= 5) return idx % 2 === 0 ? this.getLabelForValue(val) : '';
+                    return (idx % 6 === 0) ? this.getLabelForValue(val) : '';
+                  }
+                }
+              },
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: 'จำนวนผู้ป่วย (ราย)', font: { size: 11, weight: 'bold', family: 'Kanit' } },
+                grid: { color: 'rgba(148, 163, 184, 0.18)' }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Annual Bar Chart
+      const ctxBar = document.getElementById('districtTrendYearlyBarChart')?.getContext('2d');
+      if (ctxBar && typeof Chart !== 'undefined') {
+        if (dtYearlyBarChartInstance) dtYearlyBarChartInstance.destroy();
+        dtYearlyBarChartInstance = new Chart(ctxBar, {
+          type: 'bar',
+          data: {
+            labels: yearlyTotals.map(x => `ปี ${x.yr}`),
+            datasets: [{
+              label: 'ผู้ป่วยสะสมรายปี (ราย)',
+              data: yearlyTotals.map(x => x.total),
+              backgroundColor: yearlyTotals.map(x => x.total >= 200 ? 'rgba(220, 38, 38, 0.8)' : (x.total >= 100 ? 'rgba(245, 158, 11, 0.85)' : 'rgba(0, 122, 61, 0.78)')),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.16)' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // 3. Yearly Summary Table
+      const tbody = document.getElementById('dtTrendTableBody');
+      if (tbody) {
+        const canEdit = isDistrictWideUser();
+        tbody.innerHTML = [...allYears].reverse().map(yr => {
+          let sum = 0, deaths = 0;
+          const cells = [];
+          for (let m = 1; m <= 12; m++) {
+            const rec = dataMap.get(`${yr}-${m}`);
+            let cVal = rec ? rec.cases : null;
+            if (useLive && yr === curYearBe && liveCurCounts && m - 1 <= nowMonthIdx) {
+              cVal = Math.max(Number(cVal || 0), liveCurCounts[m - 1]);
+            }
+            const dVal = rec ? Number(rec.deaths || 0) : 0;
+            if (cVal !== null && cVal !== undefined) sum += Number(cVal);
+            deaths += dVal;
+            const hiCls = Number(cVal) >= 30 ? 'text-rose-700 font-bold bg-rose-50/50' : (Number(cVal) > 0 ? 'text-slate-800 font-medium' : 'text-slate-400');
+            cells.push(`<td class="px-1.5 py-2 ${hiCls}">${cVal !== null && cVal !== undefined ? cVal : '-'}</td>`);
+          }
+          const editBtn = canEdit
+            ? `<button type="button" onclick="openDistrictTrendEditor(${yr})" class="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] border border-teal-200">✏️ แก้ไข</button>`
+            : `<span class="text-slate-300">-</span>`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-2.5 py-2 font-extrabold text-slate-900 whitespace-nowrap">${yr}</td>
+              ${cells.join('')}
+              <td class="px-2.5 py-2 font-extrabold text-teal-900 bg-teal-50/50">${sum.toLocaleString()}</td>
+              <td class="px-2 py-2 font-bold ${deaths > 0 ? 'text-rose-700' : 'text-slate-400'}">${deaths}</td>
+              <td class="px-2 py-2">${editBtn}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function openDistrictTrendEditor(targetYear = null) {
+      const box = document.getElementById('dtTrendEditorBox');
+      const yrIn = document.getElementById('dtEditYearInput');
+      if (!box || !yrIn) return;
+      box.classList.remove('hidden');
+      const yr = targetYear || getCurrentThaiYear();
+      yrIn.value = yr;
+      loadYearIntoTrendEditor(yr);
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function closeDistrictTrendEditor() {
+      document.getElementById('dtTrendEditorBox')?.classList.add('hidden');
+    }
+
+    function loadYearIntoTrendEditor(yearBe) {
+      const tbody = document.getElementById('dtEditMonthsTbody');
+      if (!tbody) return;
+      const yr = parseInt(yearBe, 10) || getCurrentThaiYear();
+      const dataMap = getDistrictHistoricalKeyMap();
+      const rowCases = [], rowMed = [], rowDeaths = [];
+      for (let m = 1; m <= 12; m++) {
+        const rec = dataMap.get(`${yr}-${m}`) || { cases: 0, median_5y: 0, deaths: 0 };
+        rowCases.push(`<td class="p-1"><input type="number" min="0" id="dt_c_${m}" value="${rec.cases ?? 0}" class="w-12 text-center text-xs font-bold p-1 border border-slate-300 rounded-lg"></td>`);
+        rowMed.push(`<td class="p-1"><input type="number" min="0" step="0.5" id="dt_med_${m}" value="${rec.median_5y ?? 0}" class="w-12 text-center text-xs p-1 border border-slate-200 rounded-lg bg-emerald-50/40"></td>`);
+        rowDeaths.push(`<td class="p-1"><input type="number" min="0" id="dt_d_${m}" value="${rec.deaths ?? 0}" class="w-12 text-center text-xs p-1 border border-slate-200 rounded-lg bg-rose-50/40"></td>`);
+      }
+      tbody.innerHTML = `
+        <tr><td class="px-2 py-1.5 text-left font-bold text-slate-800 whitespace-nowrap">จำนวนผู้ป่วย</td>${rowCases.join('')}</tr>
+        <tr><td class="px-2 py-1.5 text-left font-bold text-emerald-800 whitespace-nowrap">มัธยฐาน 5 ปี</td>${rowMed.join('')}</tr>
+        <tr><td class="px-2 py-1.5 text-left font-bold text-rose-700 whitespace-nowrap">เสียชีวิต</td>${rowDeaths.join('')}</tr>
+      `;
+    }
+
+    function autoFillEditorFromLiveCases() {
+      const yr = parseInt(document.getElementById('dtEditYearInput')?.value || getCurrentThaiYear(), 10);
+      const counts = getLiveMonthlyCountsForYear(yr);
+      for (let m = 1; m <= 12; m++) {
+        const el = document.getElementById(`dt_c_${m}`);
+        if (el) el.value = counts[m - 1];
+      }
+      Swal.fire({ icon: 'success', title: `ดึงยอดปี ${yr} เรียบร้อย`, text: `รวม ${counts.reduce((a,b)=>a+b,0)} ราย (กรุณาตรวจสอบแล้วกดบันทึก)`, timer: 1800, showConfirmButton: false });
+    }
+
+    function autoCalcEditorMedian5Y() {
+      const yr = parseInt(document.getElementById('dtEditYearInput')?.value || getCurrentThaiYear(), 10);
+      const dataMap = getDistrictHistoricalKeyMap();
+      for (let m = 1; m <= 12; m++) {
+        const vals = [];
+        for (let py = yr - 5; py <= yr - 1; py++) {
+          const rec = dataMap.get(`${py}-${m}`);
+          vals.push(Number(rec?.cases || 0));
+        }
+        vals.sort((a, b) => a - b);
+        const mid = Math.floor(vals.length / 2);
+        const med = vals.length % 2 !== 0 ? vals[mid] : ((vals[mid - 1] + vals[mid]) / 2);
+        const el = document.getElementById(`dt_med_${m}`);
+        if (el) el.value = med;
+      }
+      Swal.fire({ icon: 'success', title: `คำนวณมัธยฐาน 5 ปี (${yr - 5}–${yr - 1}) เรียบร้อย`, timer: 1600, showConfirmButton: false });
+    }
+
+    async function saveDistrictTrendYear() {
+      const yr = parseInt(document.getElementById('dtEditYearInput')?.value || '0', 10);
+      if (!yr || yr < 2550 || yr > 2600) {
+        Swal.fire({ icon: 'warning', title: 'กรุณาระบุปี พ.ศ. ให้ถูกต้อง' });
+        return;
+      }
+      const rows = [];
+      for (let m = 1; m <= 12; m++) {
+        rows.push({
+          year_be: yr,
+          month_no: m,
+          cases: parseInt(document.getElementById(`dt_c_${m}`)?.value || '0', 10) || 0,
+          median_5y: parseFloat(document.getElementById(`dt_med_${m}`)?.value || '0') || 0,
+          deaths: parseInt(document.getElementById(`dt_d_${m}`)?.value || '0', 10) || 0,
+          updated_at: new Date().toISOString()
+        });
+      }
+      showLoading(`กำลังบันทึกข้อมูลปี ${yr} ลงฐานข้อมูล Supabase...`);
+      try {
+        const cfg = getSupabasePersonConfig();
+        const res = await fetch(`${cfg.url}/rest/v1/dengue_historical_monthly?on_conflict=year_be,month_no`, {
+          method: 'POST',
+          headers: buildSupabaseHeaders(cfg.key, {
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          }),
+          body: JSON.stringify(rows)
+        });
+        if (!res.ok) {
+          const errTxt = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errTxt}`);
+        }
+        await fetchDistrictHistoricalFromSupabase();
+        renderDistrictTrendReport();
+        closeDistrictTrendEditor();
+        hideLoading();
+        Swal.fire({ icon: 'success', title: `บันทึกข้อมูลปี ${yr} สำเร็จ!`, timer: 1800, showConfirmButton: false });
+      } catch (err) {
+        hideLoading();
+        Swal.fire({
+          icon: 'error',
+          title: 'บันทึกขึ้น Supabase ไม่สำเร็จ',
+          text: `กรุณารันไฟล์ create_dengue_historical_monthly.sql ใน Supabase SQL Editor ก่อน (${err.message})`
+        });
+      }
+    }
+
+    function printDistrictTrendReport() {
+      const c1 = document.getElementById('districtTrendComboChart');
+      const c2 = document.getElementById('districtTrendYearlyBarChart');
+      const title = document.getElementById('dtMainChartTitle')?.innerText || '';
+      const sub = document.getElementById('dtTrendRangeSubtitle')?.innerText || '';
+      const tbl = document.getElementById('dtTrendTableBody')?.closest('table')?.outerHTML || '';
+      const w = window.open('', '_blank', 'width=1120,height=820');
+      if (!w) return;
+      w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>${title}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>@page{size:A4 landscape;margin:10mm;}body{font-family:'Sarabun','Kanit',sans-serif;color:#0f172a;margin:0;}h1{font-family:'Kanit',sans-serif;font-size:16px;color:#0B3B24;margin:0 0 4px;}img{width:100%;max-height:260px;object-fit:contain;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;}table{width:100%;border-collapse:collapse;font-size:10px;}th,td{border:1px solid #cbd5e1;padding:3px 4px;text-align:center;}th{background:#ECF7F0;}</style></head><body>
+        <h1>${title}</h1><div style="font-size:11px;margin-bottom:8px;">เครือข่ายสุขภาพอำเภอเทพา จังหวัดสงขลา • ${sub}</div>
+        ${c1 ? `<img src="${c1.toDataURL('image/png')}">` : ''}
+        ${c2 ? `<img src="${c2.toDataURL('image/png')}" style="max-height:170px;">` : ''}
+        ${tbl}
         <script>setTimeout(()=>window.print(),450);<\/script></body></html>`);
       w.document.close();
     }
