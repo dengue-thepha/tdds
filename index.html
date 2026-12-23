@@ -13633,6 +13633,13 @@ https://dengue-thepha.github.io/tdds/`;
               ...report
             }
           };
+          // หากมีการบันทึกควบคุมโรคแล้ว แต่สถานะยืนยันยังเป็น pending ให้ปรับเป็นยืนยันในพื้นที่อัตโนมัติ
+          if (!p.confirmedStatus || p.confirmedStatus === 'pending') {
+            p.confirmedStatus = 'confirmed_local';
+            p.areaConfirmed = 'ยืนยันแล้ว';
+            summaryPatch.confirmed_status = 'confirmed_local';
+            summaryPatch.area_confirmed = 'ยืนยันแล้ว';
+          }
           fetch(`${cfg.url}/rest/v1/current_dengue_cases?id=eq.${encodeURIComponent(p.supabaseId)}`, {
             method: 'PATCH',
             headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
@@ -14460,6 +14467,13 @@ https://dengue-thepha.github.io/tdds/`;
               ...report
             }
           };
+          // หากมีการบันทึกพ่นเคมีแล้ว แต่สถานะยืนยันยังเป็น pending ให้ปรับเป็นยืนยันในพื้นที่อัตโนมัติ
+          if (!p.confirmedStatus || p.confirmedStatus === 'pending') {
+            p.confirmedStatus = 'confirmed_local';
+            p.areaConfirmed = 'ยืนยันแล้ว';
+            summaryPatch.confirmed_status = 'confirmed_local';
+            summaryPatch.area_confirmed = 'ยืนยันแล้ว';
+          }
           fetch(`${cfg.url}/rest/v1/current_dengue_cases?id=eq.${encodeURIComponent(p.supabaseId)}`, {
             method: 'PATCH',
             headers: buildSupabaseHeaders(cfg.key, { 'Content-Type': 'application/json' }),
